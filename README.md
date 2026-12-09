@@ -13,8 +13,9 @@ If NSE hasn't uploaded the bhavcopy yet, it retries every 30 minutes until 10 PM
 | ② EMA 20 | Close crossed above EMA 20, RSI > 50, EMA 20 > EMA 50 > EMA 200 |
 | ③ RSI 70 | RSI(14) crossed above 70 |
 | ④ EMA 50 | Close crossed above EMA 50, RSI > 50, EMA 20 > EMA 50 > EMA 200 |
+| ⑥ IPO breakouts | IPOs from the last 5 years (no base filter). Under 6 months old: close crossed above the listing-week high (first 5 sessions). Older: close crossed above the first 6-month high |
 
-**Base filter (all stock widgets):** Nifty 500 stock, up more than 30% in 6 months, ADR(10) above 2.5%, average daily turnover above ₹5 crore.
+**Base filter (widgets ① to ④):** Nifty 500 stock, up more than 30% in 6 months, ADR(10) above 2.5%, average daily turnover above ₹5 crore.
 
 - **Green "TODAY"** = crossed today. Grey "1D/2D AGO" = crossed in the last 2 days and still above.
 - **RS (1–99)** = 40% 6-month + 30% 3-month + 30% 1-month return, ranked inside Nifty 500.
@@ -35,6 +36,7 @@ The next daily run uses it. To apply immediately: **Actions → Daily NSE scan �
 | `CROSS_LOOKBACK_DAYS` | 3 | 1 = today only, 3 = today + 2 previous days |
 | `RS_WEIGHT_6M/3M/1M` | 0.4 / 0.3 / 0.3 | RS ranking weights (must add to 1) |
 | `WEEKLY_SMA_SHORT/LONG` | 10 / 20 | Weekly SMAs for highlighting |
+| `IPO_YEARS` / `IPO_FIRST_PERIOD_DAYS` / `IPO_LISTING_WEEK_DAYS` | 5 / 182 / 5 | IPO widget settings |
 | `MARKETS` | 5 markets | Add more with their Yahoo Finance code |
 
 Widget colours: top of `docs/index.html`, the **WIDGET COLOURS** block.

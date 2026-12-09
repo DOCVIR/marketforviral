@@ -75,6 +75,11 @@ MARKETS = {
     "Dollar Index (DXY)": "DX-Y.NYB",
 }
 
+# --- IPO breakout widget (does NOT use the base filter above) ---------------
+IPO_YEARS = 5                 # IPOs listed in the last this-many years
+IPO_FIRST_PERIOD_DAYS = 182   # "First 6 months" after listing (calendar days)
+IPO_LISTING_WEEK_DAYS = 5     # "Listing week" = first this-many trading sessions
+
 # --- Chart popup: how many daily candles to save for each listed stock -------
 CHART_BARS = 250
 
@@ -89,6 +94,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "docs" / "data.json"
 CHART_DIR = ROOT / "docs" / "charts"
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
+EQUITY_LIST_CACHE = ROOT / "scanner" / "equity_list_cache.csv"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 NSE_HEADERS = {
@@ -178,6 +184,35 @@ def fetch_nifty500(session):
     except Exception as e:
         log(f"Nifty 500 download failed ({e}); using saved copy")
     return pd.read_csv(NIFTY500_CACHE)
+
+
+def fetch_ipo_list(session, today):
+    """All NSE mainboard stocks (series EQ/BE) listed in the last IPO_YEARS
+    years, with their listing date, from NSE's master equity list."""
+    url = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
+    df = None
+    try:
+        r = session.get(url, timeout=30)
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text))
+        df.columns = [c.strip() for c in df.columns]
+        if len(df) > 1000:
+            df.to_csv(EQUITY_LIST_CACHE, index=False)
+        else:
+            df = None
+    except Exception as e:
+        log(f"Equity list download failed ({e}); using saved copy")
+    if df is None:
+        df = pd.read_csv(EQUITY_LIST_CACHE)
+    df = df.rename(columns={"SYMBOL": "symbol", "NAME OF COMPANY": "name",
+                            "SERIES": "series", "DATE OF LISTING": "listed"})
+    df["listed"] = pd.to_datetime(df["listed"].astype(str).str.strip(),
+                                  format="%d-%b-%Y", errors="coerce")
+    df = df[df["series"].astype(str).str.strip().isin(["EQ", "BE"])]
+    since = pd.Timestamp(today) - pd.DateOffset(years=IPO_YEARS)
+    df = df[df["listed"] >= since]
+    df["symbol"] = df["symbol"].astype(str).str.strip()
+    return df[["symbol", "name", "listed"]].reset_index(drop=True)
 
 
 # -----------------------------------------------------------------------------
@@ -310,6 +345,7 @@ def run_stock_scans(px, universe):
     turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1] / 1e7
     r6, r3, r1 = pct_change(close, SIX_MONTH_DAYS), pct_change(close, 63), pct_change(close, 21)
     rs = rs_rank(r6, r3, r1)
+    rs_score = RS_WEIGHT_6M * r6 + RS_WEIGHT_3M * r3 + RS_WEIGHT_1M * r1
     wk_s, wk_l = weekly_status(close)
     day_chg = pct_change(close, 1)
 
@@ -355,15 +391,74 @@ def run_stock_scans(px, universe):
         results[key] = rows
         log(f"  {key}: {len(rows)} stocks")
 
-    listed = sorted({row["symbol"] for rows in results.values() for row in rows})
-    write_charts(listed, px, close, r, r_sma, e20, e50, e200)
-
     stats = {"universe": int(close.iloc[-1].notna().sum()),
              "passed_base_filter": int(base.fillna(False).sum())}
-    return results, stats
+    return results, stats, rs_score.dropna()
 
 
-def write_charts(symbols, px, close, r, r_sma, e20, e50, e200):
+def run_ipo_scan(px, ipos, sectors, nifty_scores):
+    """IPO breakout widget.
+    - Listed less than 6 months ago: close crosses above the LISTING-WEEK high.
+    - Listed 6 months to 5 years ago: close crosses above the FIRST-6-MONTH high.
+    Returns (rows, {symbol: breakout level}) ."""
+    close = px["close"].ffill(limit=3)
+    high = px["high"]
+    today = close.index[-1]
+    rows, refs = [], {}
+    r_all = rsi(close)
+    wk_s, wk_l = weekly_status(close)
+    sorted_scores = np.sort(nifty_scores.values)
+    for _, ipo in ipos.iterrows():
+        sym, listed = ipo["symbol"], ipo["listed"]
+        if sym not in close.columns:
+            continue
+        c = close[sym][close.index >= listed].dropna()
+        h = high[sym].reindex(c.index).fillna(c)
+        if len(c) <= IPO_LISTING_WEEK_DAYS + 1:
+            continue                                 # too new to judge
+        in_first_period = (today - listed).days <= IPO_FIRST_PERIOD_DAYS
+        if in_first_period:
+            ref = h.iloc[:IPO_LISTING_WEEK_DAYS].max()
+            ref_name = "Listing-week high"
+            start = IPO_LISTING_WEEK_DAYS            # crosses only count after the week
+        else:
+            first = h[h.index <= listed + pd.Timedelta(days=IPO_FIRST_PERIOD_DAYS)]
+            ref = first.max()
+            ref_name = "First 6-month high"
+            start = len(first)
+        after = c.iloc[start:]
+        if len(after) < 2 or not np.isfinite(ref):
+            continue
+        cross = (after > ref) & (after.shift(1) <= ref)
+        if start > 0:   # the first bar after the window compares with the window's last close
+            cross.iloc[0] = (after.iloc[0] > ref) and (c.iloc[start - 1] <= ref)
+        recent = cross.iloc[-CROSS_LOOKBACK_DAYS:][::-1]
+        if after.iloc[-1] <= ref or not recent.any():
+            continue
+        age = int(np.argmax(recent.values))
+        # RS: compare this stock's score with the Nifty 500 scores (1-99)
+        rs_val = None
+        if len(c) > SIX_MONTH_DAYS:
+            sc = (RS_WEIGHT_6M * (c.iloc[-1] / c.iloc[-1 - SIX_MONTH_DAYS] - 1)
+                  + RS_WEIGHT_3M * (c.iloc[-1] / c.iloc[-64] - 1)
+                  + RS_WEIGHT_1M * (c.iloc[-1] / c.iloc[-22] - 1)) * 100
+            pct = np.searchsorted(sorted_scores, sc) / max(len(sorted_scores), 1)
+            rs_val = round(pct * 98 + 1)
+        refs[sym] = float(ref)
+        rows.append({
+            "symbol": sym, "name": ipo["name"], "sector": sectors.get(sym, ""),
+            "listed": f"{listed:%d-%b-%Y}", "ref_type": ref_name,
+            "ref": clean(ref), "above_ref": clean((c.iloc[-1] / ref - 1) * 100),
+            "close": clean(c.iloc[-1]), "chg": clean((c.iloc[-1] / c.iloc[-2] - 1) * 100),
+            "rsi": clean(r_all[sym].iloc[-1], 1), "rs": rs_val,
+            "cross_days": age, "wk10": bool(wk_s[sym]), "wk20": bool(wk_l[sym]),
+        })
+    rows.sort(key=lambda x: (x["cross_days"], -(x["rs"] or 0)))
+    log(f"  ipo: {len(rows)} stocks")
+    return rows, refs
+
+
+def write_charts(symbols, px, refs=None):
     """Save a small chart file (docs/charts/SYMBOL.json) for every stock shown
     on the site, so the chart popup can draw candles + EMAs + RSI.
     Old files from previous days are removed to keep the site small."""
@@ -371,17 +466,23 @@ def write_charts(symbols, px, close, r, r_sma, e20, e50, e200):
     for old in CHART_DIR.glob("*.json"):
         old.unlink()
     n = CHART_BARS
+    refs = refs or {}
     for sym in symbols:
         o, h, l = px["open"][sym], px["high"][sym], px["low"][sym]
-        c = close[sym]
+        c = px["close"][sym].ffill(limit=3)
+        cf = c.to_frame(sym)
+        r = rsi(cf)[sym]
+        r_sma = r.rolling(RSI_SMA_LEN).mean()
+        e20, e50, e200 = (ema(c, x) for x in (EMA_FAST, EMA_MID, EMA_SLOW))
         idx = c.dropna().index[-n:]
         f = lambda ser: [clean(v) for v in ser.reindex(idx)]
         data = {
             "t": [f"{d:%Y-%m-%d}" for d in idx],
             "o": f(o.fillna(c)), "h": f(h.fillna(c)), "l": f(l.fillna(c)), "c": f(c),
-            "e20": f(e20[sym]), "e50": f(e50[sym]), "e200": f(e200[sym]),
-            "rsi": [clean(v, 1) for v in r[sym].reindex(idx)],
-            "rsi_sma": [clean(v, 1) for v in r_sma[sym].reindex(idx)],
+            "e20": f(e20), "e50": f(e50), "e200": f(e200),
+            "rsi": [clean(v, 1) for v in r.reindex(idx)],
+            "rsi_sma": [clean(v, 1) for v in r_sma.reindex(idx)],
+            "ref": clean(refs.get(sym)),
         }
         (CHART_DIR / f"{sym}.json").write_text(json.dumps(data, separators=(",", ":")))
     log(f"  saved {len(symbols)} chart files")
@@ -459,7 +560,39 @@ def main():
     px = add_bhavcopy_day(px, bhav, day, symbols)
 
     log("Running scans ...")
-    scans, stats = run_stock_scans(px, universe)
+    scans, stats, nifty_scores = run_stock_scans(px, universe)
+
+    log("IPO breakout scan ...")
+    ipos = fetch_ipo_list(session, day)
+    log(f"  IPOs listed in last {IPO_YEARS} years: {len(ipos)}")
+    have = set(px["close"].columns)
+    need = [s for s in ipos["symbol"] if s not in have]
+    ipx = dict(px)
+    if need:
+        raw2 = download_yahoo([s + ".NS" for s in need], period=f"{IPO_YEARS + 1}y")
+        raw2 = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
+                for k, v in raw2.items()}
+        raw2 = add_bhavcopy_day(raw2, bhav, day, need)
+        ipx = {k: pd.concat([px[k], raw2[k]], axis=1).sort_index() for k in px}
+        ipx = {k: v.loc[:, ~v.columns.duplicated()] for k, v in ipx.items()}
+    # Nifty 500 stocks also need their full history for the 6-month-high check
+    old = [s for s in ipos["symbol"] if s in have]
+    if old:
+        raw3 = download_yahoo([s + ".NS" for s in old], period=f"{IPO_YEARS + 1}y")
+        raw3 = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
+                for k, v in raw3.items()}
+        raw3 = add_bhavcopy_day(raw3, bhav, day, old)
+        for k in ipx:
+            keep = ipx[k].drop(columns=[c for c in raw3[k].columns if c in ipx[k].columns])
+            ipx[k] = pd.concat([keep, raw3[k]], axis=1).sort_index()
+    for k in ipx:   # keep only trading days up to the bhavcopy date
+        ipx[k] = ipx[k][ipx[k].index <= pd.Timestamp(day)]
+    sectors = dict(zip(universe["symbol"], universe["sector"]))
+    scans["ipo"], refs = run_ipo_scan(ipx, ipos, sectors, nifty_scores)
+    stats["ipo_tracked"] = int(len(ipos))
+
+    listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
+    write_charts(listed, ipx, refs)
     log("Markets panel ...")
     markets = run_markets(day)
 
@@ -474,6 +607,7 @@ def main():
             "rsi_len": RSI_LEN, "rsi_sma_len": RSI_SMA_LEN, "rsi_min": RSI_MIN,
             "rsi_hot": RSI_HOT, "lookback": CROSS_LOOKBACK_DAYS,
             "wk_short": WEEKLY_SMA_SHORT, "wk_long": WEEKLY_SMA_LONG,
+            "ipo_years": IPO_YEARS, "ipo_week_days": IPO_LISTING_WEEK_DAYS,
         },
         "scans": scans,
         "markets": markets,

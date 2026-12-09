@@ -21,6 +21,7 @@
     --w3:#f97316;   /* Widget 3  RSI above 70   - orange  */
     --w4:#06b6d4;   /* Widget 4  EMA 50 cross   - cyan    */
     --w5:#eab308;   /* Widget 5  Markets        - gold    */
+    --w6:#f43f5e;   /* Widget 6  IPO breakouts  - rose    */
     --today:#22c55e;          /* crossed today = green */
     --wk-both:rgba(34,197,94,.20);   /* above weekly SMA 10 AND 20 */
     --wk-10:rgba(59,130,246,.22);    /* above weekly SMA 10 only   */
@@ -138,6 +139,9 @@ const WIDGETS = [
    rule:s=>`RSI(${s.rsi_len}) crossed above ${s.rsi_hot}`},
   {key:"ema50",   color:"var(--w4)", title:"④ Price crossed above EMA 50",
    rule:s=>`Close crossed above EMA 50 · RSI > ${s.rsi_min} · EMA 20 > EMA 50 > EMA 200`},
+  {key:"ipo",     color:"var(--w6)", title:"⑥ IPO breakouts (last 5 years)", cols:"IPO",
+   rule:s=>`IPOs under 6 months old: close crossed above the listing-week high (first ${s.ipo_week_days??5} sessions) ·
+            older IPOs (up to ${s.ipo_years??5} years): close crossed above the first 6-month high · base filter NOT applied`},
 ];
 
 const fmt = (v,d=2)=> v==null ? "–" : Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -168,6 +172,14 @@ const COLS = [
   ["T/O ₹Cr","turnover",r=>fmt(r.turnover,1)],
   ["Weekly","wk10",r=>wkBadges(r)],
 ];
+/* --- Columns for the IPO widget --- */
+const IPO_COLS = [
+  COLS[0], COLS[1],
+  ["Listed","listed",r=>esc(r.listed)],
+  ["Breakout level","ref_type",r=>`<span class="nm" style="display:inline">${esc(r.ref_type)}</span> ₹${fmt(r.ref)}`],
+  ["% above","above_ref",r=>pct(r.above_ref)],
+  COLS[2], COLS[3], COLS[4], COLS[5], COLS[6], COLS[10],
+];
 
 function stockTable(w){
   const q = document.getElementById("q").value.trim().toLowerCase();
@@ -178,10 +190,11 @@ function stockTable(w){
   if(st){ rows=[...rows].sort((a,b)=>{const x=a[st.f],y=b[st.f];
       return (x>y?1:x<y?-1:0)*(st.asc?1:-1);}); }
   const todayN = (DATA.scans[w.key]||[]).filter(r=>r.cross_days===0).length;
-  const head = COLS.map(c=>`<th class="${c[3]?'l':''}" data-w="${w.key}" data-f="${c[1]}">${c[0]}</th>`).join("");
+  const C = w.cols==="IPO" ? IPO_COLS : COLS;
+  const head = C.map(c=>`<th class="${c[3]?'l':''}" data-w="${w.key}" data-f="${c[1]}">${c[0]}</th>`).join("");
   const body = rows.map(r=>`<tr class="${wkClass(r)} ${r.cross_days===0?'today':''}">${
-      COLS.map(c=>`<td class="${c[3]?'l':''}">${c[2](r)}</td>`).join("")}</tr>`).join("");
-  return `<section class="card" style="--c:${w.color}">
+      C.map(c=>`<td class="${c[3]?'l':''}">${c[2](r)}</td>`).join("")}</tr>`).join("");
+  return `<section class="card ${w.cols==="IPO"?"wide":""}" style="--c:${w.color}">
     <h2><span>${w.title}</span><span class="count">${todayN} today · ${(DATA.scans[w.key]||[]).length} total</span></h2>
     <div class="rule">${w.rule(DATA.settings)}</div>
     ${(DATA.scans[w.key]||[]).length?`<button class="btn" data-export="${w.key}">⬇ Export to TradingView</button>`:""}
@@ -214,7 +227,7 @@ function render(){
      <span class="pill">Passed base filter: <b>${DATA.stats.passed_base_filter}</b> / ${DATA.stats.universe}</span>`;
   document.getElementById("grid").innerHTML = marketsTable() + WIDGETS.map(stockTable).join("");
   document.getElementById("foot").innerHTML =
-    `Base filter for every stock widget: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
+    `Base filter for widgets ① to ④: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
      average turnover above ₹${s.min_turnover_cr} Cr. Crosses shown from the last ${s.lookback} trading days.
      RS = composite of 6M / 3M / 1M returns ranked 1–99 within Nifty 500.
      Data: NSE bhavcopy &amp; Yahoo Finance. For education only, not investment advice.`;
@@ -245,7 +258,7 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("expAll").addEventListener("click",()=>{
   if(!DATA) return;
-  const names={rsi_sma:"RSI x SMA10",ema20:"EMA20 cross",rsi70:"RSI 70",ema50:"EMA50 cross"};
+  const names={rsi_sma:"RSI x SMA10",ema20:"EMA20 cross",rsi70:"RSI 70",ema50:"EMA50 cross",ipo:"IPO breakout"};
   const parts=WIDGETS.filter(w=>listFor(w.key).length).map(w=>`###${names[w.key]},${listFor(w.key).join(",")}`);
   download(`MFV_all_${DATA.data_date}.txt`, parts.join(","));
 });
@@ -277,6 +290,7 @@ async function openChart(sym){
      s.setData(d.t.map((t,i)=>({time:t,value:d[key][i]})).filter(x=>x.value!=null)); return s;};
   line(pc,"e20","#f59e0b"); line(pc,"e50","#3b82f6"); line(pc,"e200","#ec4899");
   const rs=line(rc,"rsi","#a78bfa"); line(rc,"rsi_sma","#facc15",1);
+  if(d.ref!=null) candles.createPriceLine({price:d.ref,color:"#f43f5e",lineStyle:2,lineWidth:2,axisLabelVisible:true,title:"IPO breakout level"});
   [50,70].forEach(v=>rs.createPriceLine({price:v,color:"#64748b",lineStyle:2,lineWidth:1,axisLabelVisible:true}));
   // keep both charts scrolled together
   pc.timeScale().subscribeVisibleLogicalRangeChange(r=>r&&rc.timeScale().setVisibleLogicalRange(r));
