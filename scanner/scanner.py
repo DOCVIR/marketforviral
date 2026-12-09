@@ -23,7 +23,7 @@ import math
 import sys
 import time
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, time as dtime
 from pathlib import Path
 
 import numpy as np
@@ -80,6 +80,12 @@ IPO_YEARS = 5                 # IPOs listed in the last this-many years
 IPO_FIRST_PERIOD_DAYS = 182   # "First 6 months" after listing (calendar days)
 IPO_LISTING_WEEK_DAYS = 5     # "Listing week" = first this-many trading sessions
 
+IPO_NEAR_PCT = 85             # Intraday: watch IPOs whose close is within this % of their level
+
+# --- Intraday (LIVE) updates: prices from Yahoo Finance, ~15 minutes delayed --
+INTRADAY_START = dtime(9, 15)   # IST
+INTRADAY_END = dtime(15, 45)    # IST (a little after the close for the last tick)
+
 # --- Chart popup: how many daily candles to save for each listed stock -------
 CHART_BARS = 250
 
@@ -95,6 +101,7 @@ OUTPUT_FILE = ROOT / "docs" / "data.json"
 CHART_DIR = ROOT / "docs" / "charts"
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
 EQUITY_LIST_CACHE = ROOT / "scanner" / "equity_list_cache.csv"
+IPO_WATCH_FILE = ROOT / "scanner" / "ipo_watch.json"   # made by the EOD run, used intraday
 IST = timezone(timedelta(hours=5, minutes=30))
 
 NSE_HEADERS = {
@@ -396,15 +403,16 @@ def run_stock_scans(px, universe):
     return results, stats, rs_score.dropna()
 
 
-def run_ipo_scan(px, ipos, sectors, nifty_scores):
+def run_ipo_scan(px, ipos, sectors, nifty_scores, fixed=None):
     """IPO breakout widget.
     - Listed less than 6 months ago: close crosses above the LISTING-WEEK high.
     - Listed 6 months to 5 years ago: close crosses above the FIRST-6-MONTH high.
-    Returns (rows, {symbol: breakout level}) ."""
+    `fixed`: breakout levels saved by the end-of-day run (used intraday).
+    Returns (rows, {symbol: level}, {symbol: info for IPOs close to their level})."""
     close = px["close"].ffill(limit=3)
     high = px["high"]
     today = close.index[-1]
-    rows, refs = [], {}
+    rows, refs, near = [], {}, {}
     r_all = rsi(close)
     wk_s, wk_l = weekly_status(close)
     sorted_scores = np.sort(nifty_scores.values)
@@ -414,10 +422,17 @@ def run_ipo_scan(px, ipos, sectors, nifty_scores):
             continue
         c = close[sym][close.index >= listed].dropna()
         h = high[sym].reindex(c.index).fillna(c)
-        if len(c) <= IPO_LISTING_WEEK_DAYS + 1:
+        if len(c) < 2:
+            continue
+        if fixed is not None:                        # intraday: use the saved level
+            f = fixed.get(sym)
+            if not f:
+                continue
+            ref, ref_name = float(f["ref"]), f["ref_type"]
+            start = int((c.index <= pd.Timestamp(f["window_end"])).sum())
+        elif len(c) <= IPO_LISTING_WEEK_DAYS + 1:
             continue                                 # too new to judge
-        in_first_period = (today - listed).days <= IPO_FIRST_PERIOD_DAYS
-        if in_first_period:
+        elif (today - listed).days <= IPO_FIRST_PERIOD_DAYS:
             ref = h.iloc[:IPO_LISTING_WEEK_DAYS].max()
             ref_name = "Listing-week high"
             start = IPO_LISTING_WEEK_DAYS            # crosses only count after the week
@@ -426,6 +441,11 @@ def run_ipo_scan(px, ipos, sectors, nifty_scores):
             ref = first.max()
             ref_name = "First 6-month high"
             start = len(first)
+        if fixed is None and np.isfinite(ref) and start > 0 and \
+                c.iloc[-1] >= ref * IPO_NEAR_PCT / 100:
+            near[sym] = {"ref": float(ref), "ref_type": ref_name, "name": ipo["name"],
+                         "listed": f"{listed:%Y-%m-%d}",
+                         "window_end": f"{c.index[start - 1]:%Y-%m-%d}"}
         after = c.iloc[start:]
         if len(after) < 2 or not np.isfinite(ref):
             continue
@@ -455,7 +475,7 @@ def run_ipo_scan(px, ipos, sectors, nifty_scores):
         })
     rows.sort(key=lambda x: (x["cross_days"], -(x["rs"] or 0)))
     log(f"  ipo: {len(rows)} stocks")
-    return rows, refs
+    return rows, refs, near
 
 
 def write_charts(symbols, px, refs=None):
@@ -527,76 +547,36 @@ def run_markets(data_day):
 # -----------------------------------------------------------------------------
 #  MAIN  -  ties all the steps together
 # -----------------------------------------------------------------------------
-def main():
-    force = "--force" in sys.argv
-    now = datetime.now(IST)
-    log("=== marketforviral scanner starting ===")
+def load_px(symbols, period):
+    """Yahoo history for NSE symbols, with the '.NS' removed from column names."""
+    raw = download_yahoo([x + ".NS" for x in symbols], period=period)
+    return {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
+            for k, v in raw.items()}
 
-    # Which date did the website last show?
-    previous_date = None
-    if OUTPUT_FILE.exists():
-        try:
-            previous_date = json.loads(OUTPUT_FILE.read_text())["data_date"]
-        except Exception:
-            pass
 
-    session = nse_session()
-    day, bhav = find_latest_bhavcopy(session, now.date())
-    if day is None:
-        log("No bhavcopy available yet - will try again on the next scheduled run.")
-        return 0
-    if previous_date == f"{day:%Y-%m-%d}" and not force:
-        log(f"Website already shows {day:%d-%b-%Y}. Nothing to do.")
-        return 0
+def merge_px(a, b):
+    """Join two price sets; columns in `b` replace the same columns in `a`."""
+    out = {}
+    for k in a:
+        keep = a[k].drop(columns=[c for c in b[k].columns if c in a[k].columns])
+        out[k] = pd.concat([keep, b[k]], axis=1).sort_index()
+    return out
 
-    universe = fetch_nifty500(session)
-    symbols = universe["symbol"].tolist()
-    log(f"Nifty 500 list: {len(symbols)} stocks")
 
-    log("Downloading price history from Yahoo Finance ...")
-    raw = download_yahoo([s + ".NS" for s in symbols])
-    px = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
-          for k, v in raw.items()}
-    px = add_bhavcopy_day(px, bhav, day, symbols)
+def cut(px, day):
+    return {k: v[v.index <= pd.Timestamp(day)] for k, v in px.items()}
 
-    log("Running scans ...")
-    scans, stats, nifty_scores = run_stock_scans(px, universe)
 
-    log("IPO breakout scan ...")
-    ipos = fetch_ipo_list(session, day)
-    log(f"  IPOs listed in last {IPO_YEARS} years: {len(ipos)}")
-    have = set(px["close"].columns)
-    need = [s for s in ipos["symbol"] if s not in have]
-    ipx = dict(px)
-    if need:
-        raw2 = download_yahoo([s + ".NS" for s in need], period=f"{IPO_YEARS + 1}y")
-        raw2 = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
-                for k, v in raw2.items()}
-        raw2 = add_bhavcopy_day(raw2, bhav, day, need)
-        ipx = {k: pd.concat([px[k], raw2[k]], axis=1).sort_index() for k in px}
-        ipx = {k: v.loc[:, ~v.columns.duplicated()] for k, v in ipx.items()}
-    # Nifty 500 stocks also need their full history for the 6-month-high check
-    old = [s for s in ipos["symbol"] if s in have]
-    if old:
-        raw3 = download_yahoo([s + ".NS" for s in old], period=f"{IPO_YEARS + 1}y")
-        raw3 = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
-                for k, v in raw3.items()}
-        raw3 = add_bhavcopy_day(raw3, bhav, day, old)
-        for k in ipx:
-            keep = ipx[k].drop(columns=[c for c in raw3[k].columns if c in ipx[k].columns])
-            ipx[k] = pd.concat([keep, raw3[k]], axis=1).sort_index()
-    for k in ipx:   # keep only trading days up to the bhavcopy date
-        ipx[k] = ipx[k][ipx[k].index <= pd.Timestamp(day)]
-    sectors = dict(zip(universe["symbol"], universe["sector"]))
-    scans["ipo"], refs = run_ipo_scan(ipx, ipos, sectors, nifty_scores)
-    stats["ipo_tracked"] = int(len(ipos))
+def read_previous():
+    try:
+        return json.loads(OUTPUT_FILE.read_text())
+    except Exception:
+        return {}
 
-    listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
-    write_charts(listed, ipx, refs)
-    log("Markets panel ...")
-    markets = run_markets(day)
 
+def save_output(day, mode, stats, scans, markets):
     output = {
+        "mode": mode,                         # "eod" = bhavcopy, "live" = intraday
         "data_date": f"{day:%Y-%m-%d}",
         "data_date_label": f"{day:%a, %d %b %Y}",
         "generated_at": f"{datetime.now(IST):%d %b %Y, %I:%M %p} IST",
@@ -613,8 +593,104 @@ def main():
         "markets": markets,
     }
     OUTPUT_FILE.write_text(json.dumps(output, indent=1, default=str))
-    log(f"Saved {OUTPUT_FILE}  -  done!")
+    log(f"Saved {OUTPUT_FILE}  -  done! ({mode})")
+
+
+def main_eod(force):
+    """End-of-day run: official NSE bhavcopy. The final update of each day."""
+    now = datetime.now(IST)
+    prev = read_previous()
+    session = nse_session()
+    day, bhav = find_latest_bhavcopy(session, now.date())
+    if day is None:
+        log("No bhavcopy available yet - will try again on the next scheduled run.")
+        return 0
+    if prev.get("data_date") == f"{day:%Y-%m-%d}" and prev.get("mode", "eod") == "eod" \
+            and not force:
+        log(f"Website already shows the final data for {day:%d-%b-%Y}. Nothing to do.")
+        return 0
+
+    universe = fetch_nifty500(session)
+    symbols = universe["symbol"].tolist()
+    log(f"Nifty 500 list: {len(symbols)} stocks")
+    log("Downloading price history from Yahoo Finance ...")
+    px = add_bhavcopy_day(load_px(symbols, "2y"), bhav, day, symbols)
+
+    log("Running scans ...")
+    scans, stats, nifty_scores = run_stock_scans(px, universe)
+
+    log("IPO breakout scan ...")
+    ipos = fetch_ipo_list(session, day)
+    log(f"  IPOs listed in last {IPO_YEARS} years: {len(ipos)}")
+    ipo_syms = ipos["symbol"].tolist()
+    ipo_px = add_bhavcopy_day(load_px(ipo_syms, f"{IPO_YEARS + 1}y"), bhav, day, ipo_syms)
+    ipx = cut(merge_px(px, ipo_px), day)
+    sectors = dict(zip(universe["symbol"], universe["sector"]))
+    scans["ipo"], refs, near = run_ipo_scan(ipx, ipos, sectors, nifty_scores)
+    stats["ipo_tracked"] = int(len(ipos))
+    IPO_WATCH_FILE.write_text(json.dumps(near, indent=0))
+    log(f"  {len(near)} IPOs saved for intraday watching")
+
+    listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
+    write_charts(listed, ipx, refs)
+    log("Markets panel ...")
+    save_output(day, "eod", stats, scans, run_markets(day))
     return 0
+
+
+def main_intraday(force):
+    """Intraday run: same scans on live Yahoo prices (about 15 min delayed)."""
+    now = datetime.now(IST)
+    today = now.date()
+    if not force and (now.weekday() >= 5 or not INTRADAY_START <= now.time() <= INTRADAY_END):
+        log("Market is closed - no intraday update.")
+        return 0
+    prev = read_previous()
+    if prev.get("mode") == "eod" and prev.get("data_date") == f"{today:%Y-%m-%d}":
+        log("Today's final (bhavcopy) data is already on the site.")
+        return 0
+
+    session = nse_session()
+    universe = fetch_nifty500(session)
+    symbols = universe["symbol"].tolist()
+    log("Downloading live prices from Yahoo Finance ...")
+    px = load_px(symbols, "2y")
+    ts = pd.Timestamp(today)
+    if ts not in px["close"].index or px["close"].loc[ts].notna().sum() < 300:
+        log("No live prices for today (market holiday?) - nothing to do.")
+        return 0
+    px = cut(px, today)
+
+    log("Running scans ...")
+    scans, stats, nifty_scores = run_stock_scans(px, universe)
+
+    watch = {}
+    if IPO_WATCH_FILE.exists():
+        watch = json.loads(IPO_WATCH_FILE.read_text())
+    refs, ipx = {}, px
+    if watch:
+        log(f"IPO scan on {len(watch)} watched IPOs ...")
+        ipos = pd.DataFrame([{"symbol": k, "name": v["name"],
+                              "listed": pd.Timestamp(v["listed"])} for k, v in watch.items()])
+        ipx = cut(merge_px(px, load_px(list(watch), "1y")), today)
+        sectors = dict(zip(universe["symbol"], universe["sector"]))
+        scans["ipo"], refs, _ = run_ipo_scan(ipx, ipos, sectors, nifty_scores, fixed=watch)
+    else:
+        scans["ipo"] = []
+    stats["ipo_tracked"] = prev.get("stats", {}).get("ipo_tracked", len(watch))
+
+    listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
+    write_charts(listed, ipx, refs)
+    save_output(today, "live", stats, scans, run_markets(today))
+    return 0
+
+
+def main():
+    force = "--force" in sys.argv
+    log("=== marketforviral scanner starting ===")
+    if "--intraday" in sys.argv:
+        return main_intraday(force)
+    return main_eod(force)
 
 
 if __name__ == "__main__":

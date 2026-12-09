@@ -3,6 +3,7 @@
 Live site: **https://marketforviral.com**
 
 Updates itself every trading day after **4:30 PM IST** on GitHub's computers (your PC can be off).
+**LIVE mode:** during market hours (9:15 AM – 3:30 PM IST) it also refreshes about every 15 minutes using Yahoo Finance prices, which are about 15 minutes delayed. GitHub's timer can run late or skip a slot on busy days, so treat the live view as a guide. The 4:30 PM bhavcopy run is the final, official update.
 If NSE hasn't uploaded the bhavcopy yet, it retries every 30 minutes until 10 PM, and again at 8 AM next morning.
 
 ## What's on the dashboard

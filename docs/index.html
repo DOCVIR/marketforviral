@@ -38,6 +38,11 @@
   .meta{display:flex;gap:10px;flex-wrap:wrap}
   .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px}
   .pill b{color:#fff}
+  .mode{font-weight:800;letter-spacing:.4px}
+  .mode.live{background:#7f1d1d;border-color:#ef4444;color:#fff}
+  .mode.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:7px;animation:blink 1.2s infinite}
+  .mode.eod{background:#14532d;border-color:#22c55e;color:#fff}
+  @keyframes blink{50%{opacity:.2}}
   .bar{padding:6px 24px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
   .bar input{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;min-width:240px}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
@@ -93,7 +98,7 @@
 <header>
   <div>
     <h1>Market<span>ForViral</span></h1>
-    <div class="sub">NSE end-of-day scanner · Nifty 500 · updates every trading day after 4:30 PM IST</div>
+    <div class="sub">NSE scanner · Nifty 500 · live every ~15 min in market hours (delayed) · final update after 4:30 PM IST</div>
   </div>
   <div class="meta" id="meta"></div>
 </header>
@@ -221,16 +226,19 @@ function marketsTable(){
 
 function render(){
   const s=DATA.settings;
+  const live = DATA.mode==="live";
   document.getElementById("meta").innerHTML =
+    (live ? `<span class="pill mode live" title="Prices from Yahoo Finance, about 15 minutes delayed. Final data comes from the NSE bhavcopy after 4:30 PM.">LIVE · delayed ~15 min</span>`
+          : `<span class="pill mode eod" title="Official NSE bhavcopy end-of-day data">END OF DAY · NSE bhavcopy</span>`) +
     `<span class="pill">Data date: <b>${esc(DATA.data_date_label)}</b></span>
-     <span class="pill">Updated: <b>${esc(DATA.generated_at)}</b></span>
+     <span class="pill">Last updated: <b>${esc(DATA.generated_at)}</b></span>
      <span class="pill">Passed base filter: <b>${DATA.stats.passed_base_filter}</b> / ${DATA.stats.universe}</span>`;
   document.getElementById("grid").innerHTML = marketsTable() + WIDGETS.map(stockTable).join("");
   document.getElementById("foot").innerHTML =
     `Base filter for widgets ① to ④: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
      average turnover above ₹${s.min_turnover_cr} Cr. Crosses shown from the last ${s.lookback} trading days.
      RS = composite of 6M / 3M / 1M returns ranked 1–99 within Nifty 500.
-     Data: NSE bhavcopy &amp; Yahoo Finance. For education only, not investment advice.`;
+     LIVE updates use Yahoo Finance prices (about 15 min delayed); the final update after 4:30 PM uses the official NSE bhavcopy. For education only, not investment advice.`;
 }
 
 document.addEventListener("click",e=>{
@@ -305,8 +313,15 @@ document.getElementById("modal").addEventListener("click",e=>{ if(e.target.id===
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeChart(); });
 window.addEventListener("resize",()=>charts.forEach(c=>{const el=c.chartElement?.().parentElement; if(el) c.applyOptions({width:el.clientWidth});}));
 
-fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{DATA=d;render();})
-  .catch(()=>{document.getElementById("grid").innerHTML='<div class="empty">Data not available yet. The first update runs after 4:30 PM IST.</div>';});
+function load(){
+  fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
+      if(DATA && DATA.generated_at===d.generated_at) return;   // nothing new
+      DATA=d; render();
+    })
+    .catch(()=>{ if(!DATA) document.getElementById("grid").innerHTML='<div class="empty">Data not available yet.</div>';});
+}
+load();
+setInterval(load, 3*60*1000);   // check for a fresh update every 3 minutes
 </script>
 </body>
 </html>

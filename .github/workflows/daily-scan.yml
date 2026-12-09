@@ -4,6 +4,9 @@
 #  - If NSE hasn't published the bhavcopy yet, it tries again every
 #    30 minutes until 10:00 PM IST, and once more at 8:00 AM IST the
 #    next morning. Once a day's data is on the site, extra runs just stop.
+#  - LIVE intraday updates: about every 15 minutes from 9:22 AM to 3:30 PM IST
+#    using Yahoo Finance prices (delayed ~15 min). The 4:30 PM bhavcopy run
+#    then replaces them with the official final data for the day.
 #  - You can also run it by hand: GitHub > Actions > Daily NSE scan > Run workflow
 #  NOTE: GitHub's timer can start a few minutes late on busy days.
 # =====================================================================
@@ -13,8 +16,17 @@ on:
   schedule:
     - cron: "0,30 11-16 * * 1-5"   # 4:30 PM to 10:00 PM IST, Mon-Fri
     - cron: "30 2 * * 2-6"         # 8:00 AM IST next morning (catch-up)
+    # --- intraday (LIVE) ---
+    - cron: "52 3 * * 1-5"                # 9:22 AM IST
+    - cron: "7,22,37,52 4-9 * * 1-5"      # 9:37 AM to 3:22 PM IST
+    - cron: "2 10 * * 1-5"                # 3:32 PM IST (closing prices)
   workflow_dispatch:                # "Run workflow" button
     inputs:
+      mode:
+        description: "eod = final bhavcopy update, intraday = live update"
+        type: choice
+        options: [eod, intraday]
+        default: eod
       force:
         description: "Rebuild even if today's data is already on the site"
         type: boolean
@@ -24,7 +36,7 @@ permissions:
   contents: write                   # lets the job save data.json
 
 concurrency:
-  group: daily-scan
+  group: site-update
   cancel-in-progress: false
 
 jobs:
@@ -45,18 +57,32 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run the scanner
-        run: python scanner/scanner.py ${{ inputs.force && '--force' || '' }}
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          # Intraday if started by an intraday timer or chosen by hand
+          case "$SCHEDULE" in
+            "52 3 * * 1-5"|"7,22,37,52 4-9 * * 1-5"|"2 10 * * 1-5") MODE=intraday ;;
+          esac
+          if [ "$MODE" = "intraday" ]; then
+            python scanner/scanner.py --intraday $FORCE
+          else
+            python scanner/scanner.py $FORCE
+          fi
 
       - name: Save new data to the website
         run: |
           git config user.name  "marketforviral-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in docs/data.json docs/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv; do
-            [ -e "$f" ] && git add -A "$f"
+          for f in docs/data.json docs/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json; do
+            if [ -e "$f" ]; then git add -A "$f"; fi
           done
           if git diff --cached --quiet; then
             echo "No new data - nothing to save."
           else
             git commit -m "Daily scan update $(TZ=Asia/Kolkata date '+%d %b %Y %H:%M IST')"
+            git pull --rebase -X theirs || true
             git push
           fi
