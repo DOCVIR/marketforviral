@@ -356,8 +356,9 @@ def run_stock_scans(px, universe):
     return results, stats
 
 
-def run_markets():
-    """Markets panel: Nifty, Bank Nifty, Gold, Silver, DXY."""
+def run_markets(data_day):
+    """Markets panel: Nifty, Bank Nifty, Gold, Silver, DXY.
+    Indian indices are cut at the bhavcopy date so all NSE data is the same day."""
     rows = []
     for name, code in MARKETS.items():
         try:
@@ -365,7 +366,9 @@ def run_markets():
                             progress=False)
             c = d["Close"]
             c = (c.iloc[:, 0] if isinstance(c, pd.DataFrame) else c).dropna()
-            c.index = pd.to_datetime(c.index).tz_localize(None)
+            c.index = pd.to_datetime(c.index).tz_localize(None).normalize()
+            if code.startswith("^NSE"):
+                c = c[c.index <= pd.Timestamp(data_day)]
             cf = c.to_frame(code)
             r = rsi(cf)[code]
             ws, wl = weekly_status(cf)
@@ -427,7 +430,7 @@ def main():
     log("Running scans ...")
     scans, stats = run_stock_scans(px, universe)
     log("Markets panel ...")
-    markets = run_markets()
+    markets = run_markets(day)
 
     output = {
         "data_date": f"{day:%Y-%m-%d}",
