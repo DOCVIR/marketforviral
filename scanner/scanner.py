@@ -1,0 +1,453 @@
+# =============================================================================
+#  MARKETFORVIRAL.COM  -  End-of-Day NSE Scanner
+# -----------------------------------------------------------------------------
+#  What this file does (in simple words):
+#   1. Checks whether NSE has published today's "bhavcopy" (the official
+#      end-of-day price file). If not, it quietly stops and tries again later.
+#   2. Downloads the Nifty 500 stock list (with each stock's sector) from NSE.
+#   3. Downloads ~2 years of daily price history from Yahoo Finance, and puts
+#      today's official NSE bhavcopy prices on top as the latest day.
+#   4. Calculates RSI, EMAs, ADR, turnover, RS ranking and weekly SMAs.
+#   5. Runs the 4 scans + the Markets panel and saves everything into
+#      docs/data.json, which the website (docs/index.html) reads and shows.
+#
+#  This runs automatically on GitHub every weekday (see .github/workflows).
+#  You never need to run it yourself, but you can:  python scanner/scanner.py
+# =============================================================================
+
+# ---- Libraries (installed automatically by GitHub; locally use:
+#      pip install pandas numpy requests yfinance) ----------------------------
+import io
+import json
+import math
+import sys
+import time
+import zipfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import requests
+import yfinance as yf
+
+
+# =============================================================================
+#  SETTINGS  -  CHANGE THESE NUMBERS TO TUNE THE SCANNER
+#  (Edit the number, save the file, and the next daily run will use it.)
+# =============================================================================
+
+# --- Base filter: every stock must pass ALL of these to appear in any widget --
+MIN_6M_MOVE_PCT = 30.0        # Stock must be UP more than this % in ~6 months
+SIX_MONTH_DAYS = 126          # Trading days counted as "6 months"
+MIN_ADR_PCT = 2.5             # Average Daily Range % must be above this
+ADR_DAYS = 10                 # Number of days used to average the daily range
+MIN_TURNOVER_CR = 5.0         # Average daily turnover must be above ₹ this many crore
+TURNOVER_DAYS = 20            # Days used to average turnover
+
+# --- Indicator lengths --------------------------------------------------------
+RSI_LEN = 14                  # RSI period
+RSI_SMA_LEN = 10              # SMA of RSI (widget 1)
+RSI_MIN = 50                  # "RSI is above" level (widgets 2 and 4)
+RSI_HOT = 70                  # RSI level for widget 3
+EMA_FAST, EMA_MID, EMA_SLOW = 20, 50, 200
+
+# --- "Crossed" means: crossed today, or within the last N trading days -------
+#     1 = today only, 3 = today + 2 previous days
+CROSS_LOOKBACK_DAYS = 3
+
+# --- RS ranking (1 = weakest, 99 = strongest, ranked inside the Nifty 500) ----
+#     The three weights should add up to 1.0
+RS_WEIGHT_6M = 0.40
+RS_WEIGHT_3M = 0.30
+RS_WEIGHT_1M = 0.30
+
+# --- Weekly moving averages used for row highlighting -------------------------
+WEEKLY_SMA_SHORT = 10
+WEEKLY_SMA_LONG = 20
+
+# --- Markets panel: name shown on the site -> Yahoo Finance code --------------
+MARKETS = {
+    "Nifty 50": "^NSEI",
+    "Bank Nifty": "^NSEBANK",
+    "Gold": "GC=F",
+    "Silver": "SI=F",
+    "Dollar Index (DXY)": "DX-Y.NYB",
+}
+
+# --- How far back to look for the most recent bhavcopy ------------------------
+LOOKBACK_CALENDAR_DAYS = 7
+
+# =============================================================================
+#  (You normally don't need to change anything below this line.)
+# =============================================================================
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_FILE = ROOT / "docs" / "data.json"
+NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
+IST = timezone(timedelta(hours=5, minutes=30))
+
+NSE_HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"),
+    "Accept": "*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.nseindia.com/",
+}
+
+
+def log(msg):
+    """Print a message with the Indian time, so the GitHub log is easy to read."""
+    print(f"[{datetime.now(IST):%Y-%m-%d %H:%M:%S} IST] {msg}", flush=True)
+
+
+# -----------------------------------------------------------------------------
+#  STEP 1  -  Talk to NSE: bhavcopy + Nifty 500 list
+# -----------------------------------------------------------------------------
+def nse_session():
+    """Open a browser-like connection to NSE (NSE blocks plain scripts)."""
+    s = requests.Session()
+    s.headers.update(NSE_HEADERS)
+    try:
+        s.get("https://www.nseindia.com/", timeout=15)   # picks up cookies
+    except Exception:
+        pass  # archives usually work even without the cookies
+    return s
+
+
+def fetch_bhavcopy(session, day):
+    """Download the official NSE end-of-day file for one date.
+    Returns a table of stocks, or None if NSE hasn't published it."""
+    url = ("https://nsearchives.nseindia.com/content/cm/"
+           f"BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip")
+    for attempt in range(3):
+        try:
+            r = session.get(url, timeout=30)
+            if r.status_code == 404:
+                return None
+            if r.status_code == 200 and r.content[:2] == b"PK":
+                with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+                    with z.open(z.namelist()[0]) as f:
+                        df = pd.read_csv(f)
+                df.columns = [c.strip() for c in df.columns]
+                df = df[df["SctySrs"].astype(str).str.strip().isin(["EQ", "BE"])]
+                df = df.rename(columns={
+                    "TckrSymb": "symbol", "OpnPric": "open", "HghPric": "high",
+                    "LwPric": "low", "ClsPric": "close", "PrvsClsgPric": "prev_close",
+                    "TtlTradgVol": "volume", "TtlTrfVal": "turnover"})
+                df["symbol"] = df["symbol"].astype(str).str.strip()
+                return df.set_index("symbol")[
+                    ["open", "high", "low", "close", "prev_close", "volume", "turnover"]]
+        except Exception as e:
+            log(f"  bhavcopy attempt {attempt + 1} failed: {e}")
+        time.sleep(3)
+    return None
+
+
+def find_latest_bhavcopy(session, today):
+    """Look back day by day (skipping weekends) for the newest bhavcopy."""
+    for back in range(LOOKBACK_CALENDAR_DAYS):
+        day = today - timedelta(days=back)
+        if day.weekday() >= 5:      # Saturday / Sunday
+            continue
+        log(f"Checking bhavcopy for {day:%d-%b-%Y} ...")
+        df = fetch_bhavcopy(session, day)
+        if df is not None and len(df) > 100:
+            log(f"  found: {len(df)} stocks")
+            return day, df
+    return None, None
+
+
+def fetch_nifty500(session):
+    """Get the Nifty 500 list with company name and sector (Industry)."""
+    url = "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv"
+    try:
+        r = session.get(url, timeout=30)
+        r.raise_for_status()
+        df = pd.read_csv(io.StringIO(r.text))
+        df.columns = [c.strip() for c in df.columns]
+        df = df.rename(columns={"Symbol": "symbol", "Company Name": "name",
+                                "Industry": "sector"})[["symbol", "name", "sector"]]
+        if len(df) > 400:
+            df.to_csv(NIFTY500_CACHE, index=False)    # keep a backup copy
+            return df
+    except Exception as e:
+        log(f"Nifty 500 download failed ({e}); using saved copy")
+    return pd.read_csv(NIFTY500_CACHE)
+
+
+# -----------------------------------------------------------------------------
+#  STEP 2  -  Price history from Yahoo Finance
+# -----------------------------------------------------------------------------
+def download_yahoo(tickers, period="2y"):
+    """Download daily candles for many tickers. Returns dict of wide tables
+    (rows = dates, columns = tickers) for open/high/low/close/volume."""
+    frames = []
+    for i in range(0, len(tickers), 100):          # 100 at a time = polite
+        chunk = tickers[i:i + 100]
+        for attempt in range(3):
+            try:
+                d = yf.download(chunk, period=period, interval="1d",
+                                auto_adjust=False, group_by="column",
+                                threads=True, progress=False)
+                if d is not None and not d.empty:
+                    frames.append(d)
+                    break
+            except Exception as e:
+                log(f"  Yahoo attempt {attempt + 1} failed: {e}")
+            time.sleep(5)
+        time.sleep(1)
+    if not frames:
+        raise RuntimeError("Yahoo Finance returned no data")
+    data = pd.concat(frames, axis=1)
+    out = {}
+    for field in ["Open", "High", "Low", "Close", "Volume"]:
+        w = data[field].copy()
+        if isinstance(w, pd.Series):
+            w = w.to_frame(tickers[0])
+        w.index = pd.to_datetime(w.index).tz_localize(None).normalize()
+        w = w[~w.index.duplicated(keep="last")].sort_index()
+        out[field.lower()] = w
+    return out
+
+
+def add_bhavcopy_day(px, bhav, day, symbols):
+    """Write today's official NSE prices into the history (overwrites Yahoo's
+    row for that day if it has one, or adds the day if Yahoo doesn't yet)."""
+    ts = pd.Timestamp(day)
+    cols = [s for s in symbols if s in bhav.index]
+    for field in ["open", "high", "low", "close", "volume"]:
+        w = px[field]
+        if ts not in w.index:
+            w.loc[ts] = np.nan
+        w.loc[ts, cols] = bhav.loc[cols, field].astype(float).values
+        px[field] = w.sort_index()
+    # Drop any later junk rows (Yahoo occasionally shows a partial next day)
+    for field in px:
+        px[field] = px[field][px[field].index <= ts]
+    return px
+
+
+# -----------------------------------------------------------------------------
+#  STEP 3  -  Indicators
+# -----------------------------------------------------------------------------
+def rsi(close, n=RSI_LEN):
+    """Wilder's RSI - same formula TradingView uses."""
+    delta = close.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / n, adjust=False, min_periods=n).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / n, adjust=False, min_periods=n).mean()
+    rs = gain / loss
+    return 100 - 100 / (1 + rs)
+
+
+def ema(close, n):
+    return close.ewm(span=n, adjust=False, min_periods=n).mean()
+
+
+def cross_age(a, b, lookback=CROSS_LOOKBACK_DAYS):
+    """For every stock: how many days ago did line `a` cross ABOVE line `b`?
+    0 = today, 1 = yesterday, ... ; NaN = no cross in the window, or `a`
+    has since fallen back below `b`."""
+    b_prev = b.shift(1) if isinstance(b, pd.DataFrame) else b
+    crossed = (a > b) & (a.shift(1) <= b_prev)
+    still_above = (a > b).iloc[-1]
+    recent = crossed.iloc[-lookback:][::-1]          # newest first
+    age = pd.Series(np.nan, index=a.columns)
+    for i, (_, row) in enumerate(recent.iterrows()):
+        age = age.where(age.notna() | ~row, i)
+    return age.where(still_above)
+
+
+def weekly_status(close):
+    """Is the latest price above the weekly SMA10 / SMA20? (Weeks end Friday;
+    the current unfinished week uses the latest price.)"""
+    wk = close.resample("W-FRI").last()
+    sma_s = wk.rolling(WEEKLY_SMA_SHORT).mean().iloc[-1]
+    sma_l = wk.rolling(WEEKLY_SMA_LONG).mean().iloc[-1]
+    last = close.ffill().iloc[-1]
+    return last > sma_s, last > sma_l
+
+
+def pct_change(close, days):
+    return (close.iloc[-1] / close.iloc[-1 - days] - 1) * 100
+
+
+def rs_rank(r6, r3, r1):
+    """Composite RS score ranked from 1 (weakest) to 99 (strongest)."""
+    score = RS_WEIGHT_6M * r6 + RS_WEIGHT_3M * r3 + RS_WEIGHT_1M * r1
+    pct = score.rank(pct=True)
+    return (pct * 98 + 1).round()
+
+
+# -----------------------------------------------------------------------------
+#  STEP 4  -  Scans
+# -----------------------------------------------------------------------------
+def clean(v, nd=2):
+    """Make numbers safe for the website (no NaN / infinity)."""
+    if v is None:
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return v
+    if math.isnan(f) or math.isinf(f):
+        return None
+    return round(f, nd)
+
+
+def run_stock_scans(px, universe):
+    close, high, low, vol = px["close"], px["high"], px["low"], px["volume"]
+    close = close.ffill(limit=3)
+
+    r = rsi(close)
+    r_sma = r.rolling(RSI_SMA_LEN).mean()
+    e20, e50, e200 = ema(close, EMA_FAST), ema(close, EMA_MID), ema(close, EMA_SLOW)
+    adr = ((high - low) / low * 100).rolling(ADR_DAYS).mean().iloc[-1]
+    turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1] / 1e7
+    r6, r3, r1 = pct_change(close, SIX_MONTH_DAYS), pct_change(close, 63), pct_change(close, 21)
+    rs = rs_rank(r6, r3, r1)
+    wk_s, wk_l = weekly_status(close)
+    day_chg = pct_change(close, 1)
+
+    last = lambda df: df.iloc[-1]
+    stacked = (last(e20) > last(e50)) & (last(e50) > last(e200))
+    base = (r6 > MIN_6M_MOVE_PCT) & (adr > MIN_ADR_PCT) & (turnover_cr > MIN_TURNOVER_CR)
+
+    age_rsi_sma = cross_age(r, r_sma)
+    age_ema20 = cross_age(close, e20)
+    age_rsi70 = cross_age(r, RSI_HOT)
+    age_ema50 = cross_age(close, e50)
+    rsi_ok = last(r) > RSI_MIN
+
+    scans = {
+        "rsi_sma": (base & age_rsi_sma.notna(), age_rsi_sma),
+        "ema20": (base & age_ema20.notna() & rsi_ok & stacked, age_ema20),
+        "rsi70": (base & age_rsi70.notna(), age_rsi70),
+        "ema50": (base & age_ema50.notna() & rsi_ok & stacked, age_ema50),
+    }
+
+    info = universe.set_index("symbol")
+    results = {}
+    for key, (mask, age) in scans.items():
+        rows = []
+        for sym in mask[mask.fillna(False)].index:
+            rows.append({
+                "symbol": sym,
+                "name": info.at[sym, "name"] if sym in info.index else sym,
+                "sector": info.at[sym, "sector"] if sym in info.index else "",
+                "close": clean(close[sym].iloc[-1]),
+                "chg": clean(day_chg[sym]),
+                "rsi": clean(r[sym].iloc[-1], 1),
+                "rsi_sma": clean(r_sma[sym].iloc[-1], 1),
+                "rs": clean(rs[sym], 0),
+                "r6m": clean(r6[sym], 1),
+                "adr": clean(adr[sym]),
+                "turnover": clean(turnover_cr[sym], 1),
+                "cross_days": int(age[sym]),
+                "wk10": bool(wk_s[sym]),
+                "wk20": bool(wk_l[sym]),
+            })
+        rows.sort(key=lambda x: (x["cross_days"], -(x["rs"] or 0)))
+        results[key] = rows
+        log(f"  {key}: {len(rows)} stocks")
+
+    stats = {"universe": int(close.iloc[-1].notna().sum()),
+             "passed_base_filter": int(base.fillna(False).sum())}
+    return results, stats
+
+
+def run_markets():
+    """Markets panel: Nifty, Bank Nifty, Gold, Silver, DXY."""
+    rows = []
+    for name, code in MARKETS.items():
+        try:
+            d = yf.download(code, period="2y", interval="1d", auto_adjust=False,
+                            progress=False)
+            c = d["Close"]
+            c = (c.iloc[:, 0] if isinstance(c, pd.DataFrame) else c).dropna()
+            c.index = pd.to_datetime(c.index).tz_localize(None)
+            cf = c.to_frame(code)
+            r = rsi(cf)[code]
+            ws, wl = weekly_status(cf)
+            last = c.iloc[-1]
+            rows.append({
+                "name": name, "code": code, "date": f"{c.index[-1]:%d-%b-%Y}",
+                "close": clean(last), "chg": clean((last / c.iloc[-2] - 1) * 100),
+                "w1": clean((last / c.iloc[-6] - 1) * 100),
+                "m1": clean((last / c.iloc[-22] - 1) * 100),
+                "m6": clean((last / c.iloc[-127] - 1) * 100),
+                "rsi": clean(r.iloc[-1], 1),
+                "rsi_sma": clean(r.rolling(RSI_SMA_LEN).mean().iloc[-1], 1),
+                "ema20": bool(last > ema(cf, EMA_FAST)[code].iloc[-1]),
+                "ema50": bool(last > ema(cf, EMA_MID)[code].iloc[-1]),
+                "ema200": bool(last > ema(cf, EMA_SLOW)[code].iloc[-1]),
+                "wk10": bool(ws[code]), "wk20": bool(wl[code]),
+            })
+        except Exception as e:
+            log(f"  market {name} failed: {e}")
+            rows.append({"name": name, "code": code, "error": True})
+    return rows
+
+
+# -----------------------------------------------------------------------------
+#  MAIN  -  ties all the steps together
+# -----------------------------------------------------------------------------
+def main():
+    force = "--force" in sys.argv
+    now = datetime.now(IST)
+    log("=== marketforviral scanner starting ===")
+
+    # Which date did the website last show?
+    previous_date = None
+    if OUTPUT_FILE.exists():
+        try:
+            previous_date = json.loads(OUTPUT_FILE.read_text())["data_date"]
+        except Exception:
+            pass
+
+    session = nse_session()
+    day, bhav = find_latest_bhavcopy(session, now.date())
+    if day is None:
+        log("No bhavcopy available yet - will try again on the next scheduled run.")
+        return 0
+    if previous_date == f"{day:%Y-%m-%d}" and not force:
+        log(f"Website already shows {day:%d-%b-%Y}. Nothing to do.")
+        return 0
+
+    universe = fetch_nifty500(session)
+    symbols = universe["symbol"].tolist()
+    log(f"Nifty 500 list: {len(symbols)} stocks")
+
+    log("Downloading price history from Yahoo Finance ...")
+    raw = download_yahoo([s + ".NS" for s in symbols])
+    px = {k: v.rename(columns=lambda c: c[:-3] if c.endswith(".NS") else c)
+          for k, v in raw.items()}
+    px = add_bhavcopy_day(px, bhav, day, symbols)
+
+    log("Running scans ...")
+    scans, stats = run_stock_scans(px, universe)
+    log("Markets panel ...")
+    markets = run_markets()
+
+    output = {
+        "data_date": f"{day:%Y-%m-%d}",
+        "data_date_label": f"{day:%a, %d %b %Y}",
+        "generated_at": f"{datetime.now(IST):%d %b %Y, %I:%M %p} IST",
+        "stats": stats,
+        "settings": {
+            "min_6m_move": MIN_6M_MOVE_PCT, "min_adr": MIN_ADR_PCT,
+            "adr_days": ADR_DAYS, "min_turnover_cr": MIN_TURNOVER_CR,
+            "rsi_len": RSI_LEN, "rsi_sma_len": RSI_SMA_LEN, "rsi_min": RSI_MIN,
+            "rsi_hot": RSI_HOT, "lookback": CROSS_LOOKBACK_DAYS,
+            "wk_short": WEEKLY_SMA_SHORT, "wk_long": WEEKLY_SMA_LONG,
+        },
+        "scans": scans,
+        "markets": markets,
+    }
+    OUTPUT_FILE.write_text(json.dumps(output, indent=1, default=str))
+    log(f"Saved {OUTPUT_FILE}  -  done!")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

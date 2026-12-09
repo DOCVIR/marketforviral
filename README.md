@@ -1,0 +1,46 @@
+# MarketForViral — NSE End-of-Day Scanner
+
+Live site: **https://marketforviral.com**
+
+Updates itself every trading day after **4:30 PM IST** on GitHub's computers (your PC can be off).
+If NSE hasn't uploaded the bhavcopy yet, it retries every 30 minutes until 10 PM, and again at 8 AM next morning.
+
+## What's on the dashboard
+| Widget | Rule |
+|---|---|
+| ⑤ Markets | Nifty 50, Bank Nifty, Gold, Silver, Dollar Index (DXY) |
+| ① RSI × SMA | RSI(14) crossed above its 10-day SMA |
+| ② EMA 20 | Close crossed above EMA 20, RSI > 50, EMA 20 > EMA 50 > EMA 200 |
+| ③ RSI 70 | RSI(14) crossed above 70 |
+| ④ EMA 50 | Close crossed above EMA 50, RSI > 50, EMA 20 > EMA 50 > EMA 200 |
+
+**Base filter (all stock widgets):** Nifty 500 stock, up more than 30% in 6 months, ADR(10) above 2.5%, average daily turnover above ₹5 crore.
+
+- **Green "TODAY"** = crossed today. Grey "1D/2D AGO" = crossed in the last 2 days and still above.
+- **RS (1–99)** = 40% 6-month + 30% 3-month + 30% 1-month return, ranked inside Nifty 500.
+- **Row colour:** green = above weekly SMA 10 and 20, blue = above weekly SMA 10 only, pink = above weekly SMA 20 only.
+- Click any column header to sort. Click a stock to open its TradingView chart.
+
+## Settings you can change
+Open `scanner/scanner.py` on GitHub, click the ✏️ pencil, edit a number in the **SETTINGS** block, then **Commit changes**.
+The next daily run uses it. To apply immediately: **Actions → Daily NSE scan → Run workflow** (tick "Rebuild").
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `MIN_6M_MOVE_PCT` | 30 | Minimum 6-month gain % |
+| `MIN_ADR_PCT` / `ADR_DAYS` | 2.5 / 10 | ADR filter |
+| `MIN_TURNOVER_CR` | 5 | Minimum average turnover (₹ crore) |
+| `RSI_LEN` / `RSI_SMA_LEN` | 14 / 10 | RSI and its SMA |
+| `RSI_MIN` / `RSI_HOT` | 50 / 70 | RSI levels |
+| `CROSS_LOOKBACK_DAYS` | 3 | 1 = today only, 3 = today + 2 previous days |
+| `RS_WEIGHT_6M/3M/1M` | 0.4 / 0.3 / 0.3 | RS ranking weights (must add to 1) |
+| `WEEKLY_SMA_SHORT/LONG` | 10 / 20 | Weekly SMAs for highlighting |
+| `MARKETS` | 5 markets | Add more with their Yahoo Finance code |
+
+Widget colours: top of `docs/index.html`, the **WIDGET COLOURS** block.
+
+## Data sources
+NSE bhavcopy (official end-of-day prices, turnover) and the NSE Nifty 500 list (sectors).
+Yahoo Finance for 2-year price history and for Gold, Silver, DXY and the indices.
+
+*For education only — not investment advice.*

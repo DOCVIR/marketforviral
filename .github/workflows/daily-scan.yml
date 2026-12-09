@@ -1,0 +1,60 @@
+# =====================================================================
+#  DAILY AUTO-UPDATE (runs on GitHub's computers, not yours)
+#  - First try: 4:30 PM IST on weekdays (11:00 UTC)
+#  - If NSE hasn't published the bhavcopy yet, it tries again every
+#    30 minutes until 10:00 PM IST, and once more at 8:00 AM IST the
+#    next morning. Once a day's data is on the site, extra runs just stop.
+#  - You can also run it by hand: GitHub > Actions > Daily NSE scan > Run workflow
+#  NOTE: GitHub's timer can start a few minutes late on busy days.
+# =====================================================================
+name: Daily NSE scan
+
+on:
+  schedule:
+    - cron: "0,30 11-16 * * 1-5"   # 4:30 PM to 10:00 PM IST, Mon-Fri
+    - cron: "30 2 * * 2-6"         # 8:00 AM IST next morning (catch-up)
+  workflow_dispatch:                # "Run workflow" button
+    inputs:
+      force:
+        description: "Rebuild even if today's data is already on the site"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write                   # lets the job save data.json
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: Run the scanner
+        run: python scanner/scanner.py ${{ inputs.force && '--force' || '' }}
+
+      - name: Save new data to the website
+        run: |
+          git config user.name  "marketforviral-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data.json scanner/nifty500_cache.csv || true
+          if git diff --cached --quiet; then
+            echo "No new data - nothing to save."
+          else
+            git commit -m "Daily scan update $(TZ=Asia/Kolkata date '+%d %b %Y %H:%M IST')"
+            git push
+          fi

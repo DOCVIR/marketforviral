@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketForViral — NSE End-of-Day Scanner</title>
+<meta name="description" content="Daily end-of-day NSE scanner: RSI crosses, EMA crosses, RS ranking, sectors and weekly trend for Nifty 500 stocks.">
+<!--
+  =====================================================================
+  WEBSITE FOR MARKETFORVIRAL.COM
+  This page reads data.json (made every day by scanner/scanner.py)
+  and draws the 5 widgets. Colours for each widget are set in the
+  "WIDGET COLOURS" block just below - change a colour code to restyle.
+  =====================================================================
+-->
+<style>
+  /* ---------- WIDGET COLOURS (edit these to change the look) ---------- */
+  :root{
+    --w1:#3b82f6;   /* Widget 1  RSI x SMA      - blue    */
+    --w2:#a855f7;   /* Widget 2  EMA 20 cross   - purple  */
+    --w3:#f97316;   /* Widget 3  RSI above 70   - orange  */
+    --w4:#06b6d4;   /* Widget 4  EMA 50 cross   - cyan    */
+    --w5:#eab308;   /* Widget 5  Markets        - gold    */
+    --today:#22c55e;          /* crossed today = green */
+    --wk-both:rgba(34,197,94,.20);   /* above weekly SMA 10 AND 20 */
+    --wk-10:rgba(59,130,246,.22);    /* above weekly SMA 10 only   */
+    --wk-20:rgba(236,72,153,.22);    /* above weekly SMA 20 only   */
+    --bg:#0b1020; --card:#121a2e; --line:#1f2a44; --text:#e5e9f2; --muted:#8a94ad;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:22px 24px 10px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+  h1{margin:0;font-size:26px;letter-spacing:.3px}
+  h1 span{color:var(--w5)}
+  .sub{color:var(--muted);font-size:13px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px}
+  .pill b{color:#fff}
+  .bar{padding:6px 24px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+  .bar input{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;min-width:240px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+  main{padding:0 24px 40px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,640px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;overflow:hidden}
+  .card.wide{grid-column:1/-1}
+  .card h2{margin:0;padding:12px 16px 2px;font-size:16px;color:var(--c);display:flex;justify-content:space-between;gap:10px}
+  .card h2 .count{background:var(--c);color:#0b1020;border-radius:999px;padding:1px 10px;font-size:12.5px}
+  .card .rule{padding:0 16px 10px;color:var(--muted);font-size:12.5px}
+  .tw{overflow:auto;max-height:560px}
+  table{border-collapse:collapse;width:100%;white-space:nowrap}
+  th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+  th{position:sticky;top:0;background:#0f1628;color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+  th:hover{color:#fff}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  tr.wk-both td{background:var(--wk-both)}
+  tr.wk-10 td{background:var(--wk-10)}
+  tr.wk-20 td{background:var(--wk-20)}
+  a.sym{color:#fff;text-decoration:none;font-weight:600}
+  a.sym:hover{text-decoration:underline}
+  .today a.sym{color:var(--today)}
+  .nm{display:block;color:var(--muted);font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:700}
+  .b-today{background:var(--today);color:#062b14}
+  .b-old{border:1px solid var(--muted);color:var(--muted)}
+  .wk{display:inline-block;border-radius:4px;padding:0 5px;margin-left:3px;font-size:11px;font-weight:700}
+  .wk.on{background:#334155;color:#fff}
+  .wk.off{color:#475569;text-decoration:line-through}
+  .up{color:#4ade80}.dn{color:#f87171}
+  .rs{font-weight:700}
+  .rs.hi{color:#4ade80}.rs.mid{color:#facc15}.rs.lo{color:#f87171}
+  .yes{color:#4ade80;font-weight:700}.no{color:#f87171}
+  .empty{padding:22px 16px;color:var(--muted)}
+  footer{padding:10px 24px 30px;color:var(--muted);font-size:12px}
+  @media(max-width:600px){header,.bar,main,footer{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Market<span>ForViral</span></h1>
+    <div class="sub">NSE end-of-day scanner · Nifty 500 · updates every trading day after 4:30 PM IST</div>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<div class="bar">
+  <input id="q" placeholder="Search stock or sector…" autocomplete="off">
+  <div class="legend">
+    <span><i class="sw" style="background:var(--today)"></i>Crossed today</span>
+    <span><i class="sw" style="background:transparent;border-color:var(--muted)"></i>Crossed 1–2 days ago</span>
+    <span><i class="sw" style="background:var(--wk-both)"></i>Above weekly SMA 10 &amp; 20</span>
+    <span><i class="sw" style="background:var(--wk-10)"></i>Above weekly SMA 10 only</span>
+    <span><i class="sw" style="background:var(--wk-20)"></i>Above weekly SMA 20 only</span>
+  </div>
+</div>
+
+<main id="grid"><div class="empty">Loading…</div></main>
+
+<footer id="foot"></footer>
+
+<script>
+/* ====================================================================
+   The 4 stock widgets. "key" must match the scanner's scan names.
+   ==================================================================== */
+const WIDGETS = [
+  {key:"rsi_sma", color:"var(--w1)", title:"① RSI 14 crossed above its SMA 10",
+   rule:s=>`RSI(${s.rsi_len}) crossed above SMA(${s.rsi_sma_len}) of RSI`},
+  {key:"ema20",   color:"var(--w2)", title:"② Price crossed above EMA 20",
+   rule:s=>`Close crossed above EMA 20 · RSI > ${s.rsi_min} · EMA 20 > EMA 50 > EMA 200`},
+  {key:"rsi70",   color:"var(--w3)", title:"③ RSI crossed above 70",
+   rule:s=>`RSI(${s.rsi_len}) crossed above ${s.rsi_hot}`},
+  {key:"ema50",   color:"var(--w4)", title:"④ Price crossed above EMA 50",
+   rule:s=>`Close crossed above EMA 50 · RSI > ${s.rsi_min} · EMA 20 > EMA 50 > EMA 200`},
+];
+
+const fmt = (v,d=2)=> v==null ? "–" : Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = v=> v==null ? "–" : `<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${fmt(v)}%</span>`;
+const esc = s=> String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tv  = sym=> `https://www.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(sym)}`;
+const wkClass = r=> r.wk10&&r.wk20?"wk-both":r.wk10?"wk-10":r.wk20?"wk-20":"";
+const wkBadges = r=> `<span class="wk ${r.wk10?'on':'off'}">W10</span><span class="wk ${r.wk20?'on':'off'}">W20</span>`;
+const rsCls = v=> v>=80?"hi":v>=50?"mid":"lo";
+const crossBadge = d=> d===0 ? `<span class="badge b-today">TODAY</span>`
+                             : `<span class="badge b-old">${d}D AGO</span>`;
+
+let DATA=null, sortState={};
+
+/* --- Columns for stock tables: [label, field, renderer, alignLeft] --- */
+const COLS = [
+  ["Stock","symbol",r=>`<a class="sym" href="${tv(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><span class="nm">${esc(r.name)}</span>`,true],
+  ["Sector","sector",r=>esc(r.sector),true],
+  ["Cross","cross_days",r=>crossBadge(r.cross_days)],
+  ["RS","rs",r=>`<span class="rs ${rsCls(r.rs)}">${r.rs??"–"}</span>`],
+  ["Close ₹","close",r=>fmt(r.close)],
+  ["Day %","chg",r=>pct(r.chg)],
+  ["RSI","rsi",r=>fmt(r.rsi,1)],
+  ["6M %","r6m",r=>pct(r.r6m)],
+  ["ADR %","adr",r=>fmt(r.adr)],
+  ["T/O ₹Cr","turnover",r=>fmt(r.turnover,1)],
+  ["Weekly","wk10",r=>wkBadges(r)],
+];
+
+function stockTable(w){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  let rows = (DATA.scans[w.key]||[]).filter(r=>!q ||
+      r.symbol.toLowerCase().includes(q) || (r.name||"").toLowerCase().includes(q) ||
+      (r.sector||"").toLowerCase().includes(q));
+  const st = sortState[w.key];
+  if(st){ rows=[...rows].sort((a,b)=>{const x=a[st.f],y=b[st.f];
+      return (x>y?1:x<y?-1:0)*(st.asc?1:-1);}); }
+  const todayN = (DATA.scans[w.key]||[]).filter(r=>r.cross_days===0).length;
+  const head = COLS.map(c=>`<th class="${c[3]?'l':''}" data-w="${w.key}" data-f="${c[1]}">${c[0]}</th>`).join("");
+  const body = rows.map(r=>`<tr class="${wkClass(r)} ${r.cross_days===0?'today':''}">${
+      COLS.map(c=>`<td class="${c[3]?'l':''}">${c[2](r)}</td>`).join("")}</tr>`).join("");
+  return `<section class="card" style="--c:${w.color}">
+    <h2><span>${w.title}</span><span class="count">${todayN} today · ${(DATA.scans[w.key]||[]).length} total</span></h2>
+    <div class="rule">${w.rule(DATA.settings)}</div>
+    ${rows.length? `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+                 : `<div class="empty">No stocks match today.</div>`}
+  </section>`;
+}
+
+function marketsTable(){
+  const yn = b=> b==null?"–":b?'<span class="yes">Above</span>':'<span class="no">Below</span>';
+  const body = DATA.markets.map(m=> m.error
+    ? `<tr><td class="l"><b>${esc(m.name)}</b></td><td colspan="11" class="l">data unavailable today</td></tr>`
+    : `<tr class="${wkClass(m)}"><td class="l"><b>${esc(m.name)}</b><span class="nm">as of ${esc(m.date)}</span></td>
+       <td>${fmt(m.close)}</td><td>${pct(m.chg)}</td><td>${pct(m.w1)}</td><td>${pct(m.m1)}</td><td>${pct(m.m6)}</td>
+       <td>${fmt(m.rsi,1)}${m.rsi>m.rsi_sma?' <span class="up">▲</span>':' <span class="dn">▼</span>'}</td>
+       <td>${yn(m.ema20)}</td><td>${yn(m.ema50)}</td><td>${yn(m.ema200)}</td><td>${wkBadges(m)}</td></tr>`).join("");
+  return `<section class="card wide" style="--c:var(--w5)">
+    <h2><span>⑤ Markets — Nifty · Bank Nifty · Gold · Silver · DXY</span></h2>
+    <div class="rule">▲ = RSI above its SMA 10 · rows highlighted by weekly SMA 10 / 20 like the stock widgets</div>
+    <div class="tw"><table><thead><tr><th class="l">Market</th><th>Last</th><th>Day %</th><th>1W %</th><th>1M %</th><th>6M %</th>
+      <th>RSI 14</th><th>EMA 20</th><th>EMA 50</th><th>EMA 200</th><th>Weekly</th></tr></thead>
+      <tbody>${body}</tbody></table></div></section>`;
+}
+
+function render(){
+  const s=DATA.settings;
+  document.getElementById("meta").innerHTML =
+    `<span class="pill">Data date: <b>${esc(DATA.data_date_label)}</b></span>
+     <span class="pill">Updated: <b>${esc(DATA.generated_at)}</b></span>
+     <span class="pill">Passed base filter: <b>${DATA.stats.passed_base_filter}</b> / ${DATA.stats.universe}</span>`;
+  document.getElementById("grid").innerHTML = marketsTable() + WIDGETS.map(stockTable).join("");
+  document.getElementById("foot").innerHTML =
+    `Base filter for every stock widget: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
+     average turnover above ₹${s.min_turnover_cr} Cr. Crosses shown from the last ${s.lookback} trading days.
+     RS = composite of 6M / 3M / 1M returns ranked 1–99 within Nifty 500.
+     Data: NSE bhavcopy &amp; Yahoo Finance. For education only, not investment advice.`;
+}
+
+document.addEventListener("click",e=>{
+  const th=e.target.closest("th[data-w]"); if(!th) return;
+  const k=th.dataset.w, f=th.dataset.f, cur=sortState[k];
+  sortState[k] = {f, asc: cur&&cur.f===f ? !cur.asc : (f==="symbol"||f==="sector"||f==="cross_days")};
+  render();
+});
+document.getElementById("q").addEventListener("input",render);
+
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{DATA=d;render();})
+  .catch(()=>{document.getElementById("grid").innerHTML='<div class="empty">Data not available yet. The first update runs after 4:30 PM IST.</div>';});
+</script>
+</body>
+</html>
