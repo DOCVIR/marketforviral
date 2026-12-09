@@ -75,6 +75,9 @@ MARKETS = {
     "Dollar Index (DXY)": "DX-Y.NYB",
 }
 
+# --- Chart popup: how many daily candles to save for each listed stock -------
+CHART_BARS = 250
+
 # --- How far back to look for the most recent bhavcopy ------------------------
 LOOKBACK_CALENDAR_DAYS = 7
 
@@ -84,6 +87,7 @@ LOOKBACK_CALENDAR_DAYS = 7
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "docs" / "data.json"
+CHART_DIR = ROOT / "docs" / "charts"
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -351,9 +355,36 @@ def run_stock_scans(px, universe):
         results[key] = rows
         log(f"  {key}: {len(rows)} stocks")
 
+    listed = sorted({row["symbol"] for rows in results.values() for row in rows})
+    write_charts(listed, px, close, r, r_sma, e20, e50, e200)
+
     stats = {"universe": int(close.iloc[-1].notna().sum()),
              "passed_base_filter": int(base.fillna(False).sum())}
     return results, stats
+
+
+def write_charts(symbols, px, close, r, r_sma, e20, e50, e200):
+    """Save a small chart file (docs/charts/SYMBOL.json) for every stock shown
+    on the site, so the chart popup can draw candles + EMAs + RSI.
+    Old files from previous days are removed to keep the site small."""
+    CHART_DIR.mkdir(parents=True, exist_ok=True)
+    for old in CHART_DIR.glob("*.json"):
+        old.unlink()
+    n = CHART_BARS
+    for sym in symbols:
+        o, h, l = px["open"][sym], px["high"][sym], px["low"][sym]
+        c = close[sym]
+        idx = c.dropna().index[-n:]
+        f = lambda ser: [clean(v) for v in ser.reindex(idx)]
+        data = {
+            "t": [f"{d:%Y-%m-%d}" for d in idx],
+            "o": f(o.fillna(c)), "h": f(h.fillna(c)), "l": f(l.fillna(c)), "c": f(c),
+            "e20": f(e20[sym]), "e50": f(e50[sym]), "e200": f(e200[sym]),
+            "rsi": [clean(v, 1) for v in r[sym].reindex(idx)],
+            "rsi_sma": [clean(v, 1) for v in r_sma[sym].reindex(idx)],
+        }
+        (CHART_DIR / f"{sym}.json").write_text(json.dumps(data, separators=(",", ":")))
+    log(f"  saved {len(symbols)} chart files")
 
 
 def run_markets(data_day):

@@ -71,6 +71,19 @@
   .rs.hi{color:#4ade80}.rs.mid{color:#facc15}.rs.lo{color:#f87171}
   .yes{color:#4ade80;font-weight:700}.no{color:#f87171}
   .empty{padding:22px 16px;color:var(--muted)}
+  .tvl{font-size:10.5px;font-weight:700;color:#93c5fd;text-decoration:none;border:1px solid #334155;border-radius:4px;padding:0 4px;margin-left:6px}
+  .tvl:hover{background:#1e293b}
+  .btn{background:#1e293b;border:1px solid #334155;color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .btn:hover{border-color:var(--c,#93c5fd);color:#fff}
+  .card .btn{padding:3px 10px;font-size:11.5px;margin:0 16px 10px}
+  #modal{position:fixed;inset:0;background:rgba(2,6,23,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  #modal.open{display:flex}
+  .mbox{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(1100px,100%);max-height:96vh;overflow:auto}
+  .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .mhead h3{margin:0;font-size:17px}
+  .mlegend{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;padding:8px 16px 0}
+  .mlegend i{display:inline-block;width:14px;height:3px;vertical-align:3px;margin-right:4px}
+  #cPrice{height:420px} #cRsi{height:170px}
   footer{padding:10px 24px 30px;color:var(--muted);font-size:12px}
   @media(max-width:600px){header,.bar,main,footer{padding-left:12px;padding-right:12px}}
 </style>
@@ -86,6 +99,7 @@
 
 <div class="bar">
   <input id="q" placeholder="Search stock or sector…" autocomplete="off">
+  <button class="btn" id="expAll" title="One TradingView file with every widget as its own section">⬇ Export all to TradingView</button>
   <div class="legend">
     <span><i class="sw" style="background:var(--today)"></i>Crossed today</span>
     <span><i class="sw" style="background:transparent;border-color:var(--muted)"></i>Crossed 1–2 days ago</span>
@@ -98,6 +112,18 @@
 <main id="grid"><div class="empty">Loading…</div></main>
 
 <footer id="foot"></footer>
+
+<!-- ===== Chart popup (opens when you click a stock name) ===== -->
+<div id="modal"><div class="mbox">
+  <div class="mhead"><h3 id="mTitle"></h3>
+    <div><a class="btn" id="mTv" target="_blank" rel="noopener" style="text-decoration:none">Open in TradingView ↗</a>
+    <button class="btn" id="mClose">✕ Close</button></div></div>
+  <div class="mlegend"><span><i style="background:#f59e0b"></i>EMA 20</span><span><i style="background:#3b82f6"></i>EMA 50</span>
+    <span><i style="background:#ec4899"></i>EMA 200</span><span><i style="background:#a78bfa"></i>RSI 14</span>
+    <span><i style="background:#facc15"></i>SMA 10 of RSI</span><span>dotted lines = RSI 50 / 70</span></div>
+  <div id="cPrice"></div><div id="cRsi"></div>
+</div></div>
+<script src="lib/lightweight-charts.standalone.production.js"></script>
 
 <script>
 /* ====================================================================
@@ -117,7 +143,9 @@ const WIDGETS = [
 const fmt = (v,d=2)=> v==null ? "–" : Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct = v=> v==null ? "–" : `<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${fmt(v)}%</span>`;
 const esc = s=> String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const tv  = sym=> `https://www.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(sym)}`;
+const tvSym = sym=> "NSE:" + sym.replace(/[&-]/g,"_");      // TradingView spells M&M as M_M
+const tv  = sym=> `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym(sym))}`;
+const TV_MARKETS = {"^NSEI":"NSE:NIFTY","^NSEBANK":"NSE:BANKNIFTY","GC=F":"COMEX:GC1!","SI=F":"COMEX:SI1!","DX-Y.NYB":"TVC:DXY"};
 const wkClass = r=> r.wk10&&r.wk20?"wk-both":r.wk10?"wk-10":r.wk20?"wk-20":"";
 const wkBadges = r=> `<span class="wk ${r.wk10?'on':'off'}">W10</span><span class="wk ${r.wk20?'on':'off'}">W20</span>`;
 const rsCls = v=> v>=80?"hi":v>=50?"mid":"lo";
@@ -128,7 +156,7 @@ let DATA=null, sortState={};
 
 /* --- Columns for stock tables: [label, field, renderer, alignLeft] --- */
 const COLS = [
-  ["Stock","symbol",r=>`<a class="sym" href="${tv(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><span class="nm">${esc(r.name)}</span>`,true],
+  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}" title="Show chart">${esc(r.symbol)}</a><a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener" title="Open in TradingView">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
   ["Sector","sector",r=>esc(r.sector),true],
   ["Cross","cross_days",r=>crossBadge(r.cross_days)],
   ["RS","rs",r=>`<span class="rs ${rsCls(r.rs)}">${r.rs??"–"}</span>`],
@@ -156,6 +184,7 @@ function stockTable(w){
   return `<section class="card" style="--c:${w.color}">
     <h2><span>${w.title}</span><span class="count">${todayN} today · ${(DATA.scans[w.key]||[]).length} total</span></h2>
     <div class="rule">${w.rule(DATA.settings)}</div>
+    ${(DATA.scans[w.key]||[]).length?`<button class="btn" data-export="${w.key}">⬇ Export to TradingView</button>`:""}
     ${rows.length? `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
                  : `<div class="empty">No stocks match today.</div>`}
   </section>`;
@@ -165,7 +194,7 @@ function marketsTable(){
   const yn = b=> b==null?"–":b?'<span class="yes">Above</span>':'<span class="no">Below</span>';
   const body = DATA.markets.map(m=> m.error
     ? `<tr><td class="l"><b>${esc(m.name)}</b></td><td colspan="11" class="l">data unavailable today</td></tr>`
-    : `<tr class="${wkClass(m)}"><td class="l"><b>${esc(m.name)}</b><span class="nm">as of ${esc(m.date)}</span></td>
+    : `<tr class="${wkClass(m)}"><td class="l"><b>${esc(m.name)}</b>${TV_MARKETS[m.code]?`<a class="tvl" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(TV_MARKETS[m.code])}" target="_blank" rel="noopener">TV↗</a>`:""}<span class="nm">as of ${esc(m.date)}</span></td>
        <td>${fmt(m.close)}</td><td>${pct(m.chg)}</td><td>${pct(m.w1)}</td><td>${pct(m.m1)}</td><td>${pct(m.m6)}</td>
        <td>${fmt(m.rsi,1)}${m.rsi>m.rsi_sma?' <span class="up">▲</span>':' <span class="dn">▼</span>'}</td>
        <td>${yn(m.ema20)}</td><td>${yn(m.ema50)}</td><td>${yn(m.ema200)}</td><td>${wkBadges(m)}</td></tr>`).join("");
@@ -198,6 +227,69 @@ document.addEventListener("click",e=>{
   render();
 });
 document.getElementById("q").addEventListener("input",render);
+
+/* ====================================================================
+   EXPORT TO TRADINGVIEW
+   Makes a .txt file TradingView can import: Watchlist menu > "Import list…"
+   ==================================================================== */
+function download(name, text){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const listFor = key=> (DATA.scans[key]||[]).map(r=>tvSym(r.symbol));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-export]"); if(!b) return;
+  const w=WIDGETS.find(x=>x.key===b.dataset.export);
+  download(`MFV_${w.key}_${DATA.data_date}.txt`, listFor(w.key).join(","));
+});
+document.getElementById("expAll").addEventListener("click",()=>{
+  if(!DATA) return;
+  const names={rsi_sma:"RSI x SMA10",ema20:"EMA20 cross",rsi70:"RSI 70",ema50:"EMA50 cross"};
+  const parts=WIDGETS.filter(w=>listFor(w.key).length).map(w=>`###${names[w.key]},${listFor(w.key).join(",")}`);
+  download(`MFV_all_${DATA.data_date}.txt`, parts.join(","));
+});
+
+/* ====================================================================
+   CHART POPUP  -  candles + EMA 20/50/200, and RSI 14 with its SMA 10
+   ==================================================================== */
+let charts=[];
+function closeChart(){ charts.forEach(c=>c.remove()); charts=[]; document.getElementById("modal").classList.remove("open"); }
+async function openChart(sym){
+  const row=Object.values(DATA.scans).flat().find(r=>r.symbol===sym)||{name:""};
+  document.getElementById("mTitle").textContent=`${sym} · ${row.name||""}`;
+  document.getElementById("mTv").href=tv(sym);
+  document.getElementById("modal").classList.add("open");
+  let d; try{ d=await (await fetch(`charts/${encodeURIComponent(sym)}.json?t=${DATA.data_date}`)).json(); }
+  catch(err){ document.getElementById("cPrice").innerHTML='<div class="empty">Chart data not found. Use "Open in TradingView".</div>'; return; }
+  if(!window.LightweightCharts){ document.getElementById("cPrice").innerHTML='<div class="empty">Chart library did not load.</div>'; return; }
+  closeChart(); document.getElementById("modal").classList.add("open");
+  const LC=LightweightCharts, opt=el=>({width:el.clientWidth,height:el.clientHeight,
+     layout:{background:{color:"#121a2e"},textColor:"#cbd5e1"},
+     grid:{vertLines:{color:"#1f2a44"},horzLines:{color:"#1f2a44"}},
+     rightPriceScale:{borderColor:"#1f2a44",minimumWidth:70},timeScale:{borderColor:"#1f2a44"},crosshair:{mode:0}});
+  const pe=document.getElementById("cPrice"), re=document.getElementById("cRsi");
+  pe.innerHTML=""; re.innerHTML="";
+  const pc=LC.createChart(pe,opt(pe)), rc=LC.createChart(re,opt(re)); charts=[pc,rc];
+  const candles=pc.addCandlestickSeries({upColor:"#22c55e",downColor:"#ef4444",borderVisible:false,wickUpColor:"#22c55e",wickDownColor:"#ef4444"});
+  candles.setData(d.t.map((t,i)=>({time:t,open:d.o[i],high:d.h[i],low:d.l[i],close:d.c[i]})).filter(x=>x.close!=null));
+  const line=(ch,key,color,w=2)=>{const s=ch.addLineSeries({color,lineWidth:w,priceLineVisible:false,lastValueVisible:false});
+     s.setData(d.t.map((t,i)=>({time:t,value:d[key][i]})).filter(x=>x.value!=null)); return s;};
+  line(pc,"e20","#f59e0b"); line(pc,"e50","#3b82f6"); line(pc,"e200","#ec4899");
+  const rs=line(rc,"rsi","#a78bfa"); line(rc,"rsi_sma","#facc15",1);
+  [50,70].forEach(v=>rs.createPriceLine({price:v,color:"#64748b",lineStyle:2,lineWidth:1,axisLabelVisible:true}));
+  // keep both charts scrolled together
+  pc.timeScale().subscribeVisibleLogicalRangeChange(r=>r&&rc.timeScale().setVisibleLogicalRange(r));
+  rc.timeScale().subscribeVisibleLogicalRangeChange(r=>r&&pc.timeScale().setVisibleLogicalRange(r));
+  pc.timeScale().setVisibleLogicalRange({from:d.t.length-130,to:d.t.length+3});
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-chart]"); if(!a) return; e.preventDefault(); openChart(a.dataset.chart);
+});
+document.getElementById("mClose").addEventListener("click",closeChart);
+document.getElementById("modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeChart(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeChart(); });
+window.addEventListener("resize",()=>charts.forEach(c=>{const el=c.chartElement?.().parentElement; if(el) c.applyOptions({width:el.clientWidth});}));
 
 fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{DATA=d;render();})
   .catch(()=>{document.getElementById("grid").innerHTML='<div class="empty">Data not available yet. The first update runs after 4:30 PM IST.</div>';});

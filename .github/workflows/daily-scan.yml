@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name  "marketforviral-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/data.json scanner/nifty500_cache.csv || true
+          git add -A docs/data.json docs/charts scanner/nifty500_cache.csv || true
           if git diff --cached --quiet; then
             echo "No new data - nothing to save."
           else
