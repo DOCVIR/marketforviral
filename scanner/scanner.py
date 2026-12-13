@@ -399,13 +399,14 @@ def weekly_status(close):
     return last > sma_s, last > sma_l
 
 
-def perf_6m_tv(close):
+def perf_6m_tv(close, opens=None):
     """6-month performance the TradingView way: latest close vs. the close on
     or before the date 6 calendar months ago. Newer listings: since listing."""
     ref_date = close.index[-1] - pd.DateOffset(months=6)
     past = close[close.index <= ref_date]
     base = past.ffill().iloc[-1] if len(past) else pd.Series(np.nan, index=close.columns)
-    first = close.bfill().iloc[0]
+    # TradingView measures new listings from the listing-day OPEN price
+    first = (opens if opens is not None else close).bfill().iloc[0]
     listed_recently = close.apply(lambda c: c.first_valid_index() is not None
                                   and c.first_valid_index() > ref_date)
     base = base.where(~listed_recently, first)
@@ -452,7 +453,7 @@ def run_stock_scans(px, universe, turnover_offset=0):
     # turnover_offset=1 intraday: today's volume is still partial, so use the last full day
     turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1 - turnover_offset] / 1e7
     r6, r3, r1 = pct_change(close, SIX_MONTH_DAYS), pct_change(close, 63), pct_change(close, 21)
-    perf6 = perf_6m_tv(close)          # used for the base filter
+    perf6 = perf_6m_tv(close, px["open"].reindex_like(close))          # used for the base filter
     rs = rs_rank(r6, r3, r1)
     rs_score = RS_WEIGHT_6M * r6 + RS_WEIGHT_3M * r3 + RS_WEIGHT_1M * r1
     wk_s, wk_l = weekly_status(close)
