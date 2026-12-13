@@ -16,10 +16,10 @@ If NSE hasn't uploaded the bhavcopy yet, it retries every 30 minutes until 10 PM
 | ④ EMA 50 | Close crossed above EMA 50, RSI > 50, EMA 20 > EMA 50 > EMA 200 |
 | ⑥ IPO breakouts | IPOs from the last 5 years (no base filter). Under 6 months old: close crossed above the listing-week high (first 5 sessions). Older: close crossed above the first 6-month high |
 
-**Base filter (widgets ① to ④):** Nifty 500 stock, up more than 30% in 6 months, ADR(10) above 2.5%, average daily turnover above ₹5 crore.
+**Base filter (widgets ① to ④):** any NSE stock, up more than 30% in 6 months, ADR(10) above 2%, today's price × volume above ₹10 crore (same as the TradingView screener).
 
 - **Green "TODAY"** = crossed today. Grey "1D/2D AGO" = crossed in the last 2 days and still above.
-- **RS (1–99)** = 40% 6-month + 30% 3-month + 30% 1-month return, ranked inside Nifty 500.
+- **RS (1–99)** = 40% 6-month + 30% 3-month + 30% 1-month return, ranked inside the scanned stocks.
 - **Row colour:** green = above weekly SMA 10 and 20, blue = above weekly SMA 10 only, pink = above weekly SMA 20 only.
 - Click any column header to sort. Click a stock to open its TradingView chart.
 
@@ -30,8 +30,9 @@ The next daily run uses it. To apply immediately: **Actions → Daily NSE scan �
 | Setting | Default | Meaning |
 |---|---|---|
 | `MIN_6M_MOVE_PCT` | 30 | Minimum 6-month gain % |
-| `MIN_ADR_PCT` / `ADR_DAYS` | 2.5 / 10 | ADR filter |
-| `MIN_TURNOVER_CR` | 5 | Minimum average turnover (₹ crore) |
+| `MIN_ADR_PCT` / `ADR_DAYS` | 2 / 10 | ADR filter |
+| `MIN_TURNOVER_CR` / `TURNOVER_DAYS` | 10 / 1 | Price × volume above ₹ crore; 1 = today only |
+| `UNIVERSE` | ALL_NSE | `ALL_NSE` or `NIFTY500` |
 | `RSI_LEN` / `RSI_SMA_LEN` | 14 / 10 | RSI and its SMA |
 | `RSI_MIN` / `RSI_HOT` | 50 / 70 | RSI levels |
 | `CROSS_LOOKBACK_DAYS` | 3 | 1 = today only, 3 = today + 2 previous days |

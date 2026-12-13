@@ -14,8 +14,9 @@ name: Daily NSE scan
 
 on:
   schedule:
-    - cron: "0,30 11-16 * * 1-5"   # 4:30 PM to 10:00 PM IST, Mon-Fri
-    - cron: "30 2 * * 2-6"         # 8:00 AM IST next morning (catch-up)
+    # Odd minutes on purpose: GitHub often drops timers set at :00 and :30
+    - cron: "3,18,33,48 11-16 * * 1-5"   # 4:33 PM to 10:18 PM IST, Mon-Fri
+    - cron: "47 2 * * 2-6"               # 8:17 AM IST next morning (catch-up)
     # --- intraday (LIVE) ---
     - cron: "52 3 * * 1-5"                # 9:22 AM IST
     - cron: "7,22,37,52 4-9 * * 1-5"      # 9:37 AM to 3:22 PM IST
@@ -76,7 +77,7 @@ jobs:
         run: |
           git config user.name  "marketforviral-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in docs/data.json docs/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json; do
+          for f in docs/data.json docs/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json scanner/universe.csv scanner/sector_cache.json; do
             if [ -e "$f" ]; then git add -A "$f"; fi
           done
           if git diff --cached --quiet; then

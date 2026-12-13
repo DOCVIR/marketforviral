@@ -98,7 +98,7 @@
 <header>
   <div>
     <h1>Market<span>ForViral</span></h1>
-    <div class="sub">NSE scanner · Nifty 500 · live every ~15 min in market hours (delayed) · final update after 4:30 PM IST</div>
+    <div class="sub">NSE scanner · all NSE stocks · live every ~15 min in market hours (delayed) · final update after 4:30 PM IST</div>
   </div>
   <div class="meta" id="meta"></div>
 </header>
@@ -174,7 +174,7 @@ const COLS = [
   ["RSI","rsi",r=>fmt(r.rsi,1)],
   ["6M %","r6m",r=>pct(r.r6m)],
   ["ADR %","adr",r=>fmt(r.adr)],
-  ["T/O ₹Cr","turnover",r=>fmt(r.turnover,1)],
+  ["Price×Vol ₹Cr","turnover",r=>fmt(r.turnover,1)],
   ["Weekly","wk10",r=>wkBadges(r)],
 ];
 /* --- Columns for the IPO widget --- */
@@ -236,8 +236,8 @@ function render(){
   document.getElementById("grid").innerHTML = marketsTable() + WIDGETS.map(stockTable).join("");
   document.getElementById("foot").innerHTML =
     `Base filter for widgets ① to ④: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
-     average turnover above ₹${s.min_turnover_cr} Cr. Crosses shown from the last ${s.lookback} trading days.
-     RS = composite of 6M / 3M / 1M returns ranked 1–99 within Nifty 500.
+     ${s.turnover_days==1?"today's price × volume":"average turnover"} above ₹${s.min_turnover_cr} Cr · scanning ${s.universe||"Nifty 500"}. Crosses shown from the last ${s.lookback} trading days.
+     RS = composite of 6M / 3M / 1M returns ranked 1–99 within the scanned stocks.
      LIVE updates use Yahoo Finance prices (about 15 min delayed); the final update after 4:30 PM uses the official NSE bhavcopy. For education only, not investment advice.`;
 }
 

@@ -40,10 +40,15 @@ import yfinance as yf
 # --- Base filter: every stock must pass ALL of these to appear in any widget --
 MIN_6M_MOVE_PCT = 30.0        # Stock must be UP more than this % in ~6 months
 SIX_MONTH_DAYS = 126          # Trading days counted as "6 months"
-MIN_ADR_PCT = 2.5             # Average Daily Range % must be above this
+MIN_ADR_PCT = 2.0             # Average Daily Range % must be above this
 ADR_DAYS = 10                 # Number of days used to average the daily range
-MIN_TURNOVER_CR = 5.0         # Average daily turnover must be above ₹ this many crore
-TURNOVER_DAYS = 20            # Days used to average turnover
+MIN_TURNOVER_CR = 10.0        # Price x volume must be above ₹ this many crore (10 Cr = 100M INR)
+TURNOVER_DAYS = 1             # 1 = today only (like TradingView "Price x vol"); 20 = 20-day average
+
+# --- Which stocks to scan ------------------------------------------------------
+#     "ALL_NSE"  = every NSE stock (EQ/BE series) that passes the turnover filter
+#     "NIFTY500" = only Nifty 500 stocks
+UNIVERSE = "ALL_NSE"
 
 # --- Indicator lengths --------------------------------------------------------
 RSI_LEN = 14                  # RSI period
@@ -102,6 +107,8 @@ CHART_DIR = ROOT / "docs" / "charts"
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
 EQUITY_LIST_CACHE = ROOT / "scanner" / "equity_list_cache.csv"
 IPO_WATCH_FILE = ROOT / "scanner" / "ipo_watch.json"   # made by the EOD run, used intraday
+UNIVERSE_FILE = ROOT / "scanner" / "universe.csv"      # today's scan list, used intraday
+SECTOR_CACHE = ROOT / "scanner" / "sector_cache.json"  # sectors for non-Nifty 500 stocks
 IST = timezone(timedelta(hours=5, minutes=30))
 
 NSE_HEADERS = {
@@ -193,9 +200,9 @@ def fetch_nifty500(session):
     return pd.read_csv(NIFTY500_CACHE)
 
 
-def fetch_ipo_list(session, today):
-    """All NSE mainboard stocks (series EQ/BE) listed in the last IPO_YEARS
-    years, with their listing date, from NSE's master equity list."""
+def fetch_equity_list(session):
+    """NSE's master list of all listed stocks (series EQ/BE) with names and
+    listing dates."""
     url = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
     df = None
     try:
@@ -216,10 +223,61 @@ def fetch_ipo_list(session, today):
     df["listed"] = pd.to_datetime(df["listed"].astype(str).str.strip(),
                                   format="%d-%b-%Y", errors="coerce")
     df = df[df["series"].astype(str).str.strip().isin(["EQ", "BE"])]
-    since = pd.Timestamp(today) - pd.DateOffset(years=IPO_YEARS)
-    df = df[df["listed"] >= since]
     df["symbol"] = df["symbol"].astype(str).str.strip()
     return df[["symbol", "name", "listed"]].reset_index(drop=True)
+
+
+def fetch_ipo_list(equity_list, today):
+    """Stocks first listed on NSE in the last IPO_YEARS years."""
+    since = pd.Timestamp(today) - pd.DateOffset(years=IPO_YEARS)
+    return equity_list[equity_list["listed"] >= since].reset_index(drop=True)
+
+
+def build_universe(nifty500, equity_list, bhav):
+    """The list of stocks to scan, with name and sector for each."""
+    if UNIVERSE == "NIFTY500":
+        syms = nifty500["symbol"].tolist()
+    else:
+        traded_cr = bhav["close"] * bhav["volume"] / 1e7
+        floor = MIN_TURNOVER_CR if TURNOVER_DAYS == 1 else MIN_TURNOVER_CR / 3
+        syms = sorted(traded_cr[traded_cr > floor].index)
+    names = dict(zip(equity_list["symbol"], equity_list["name"]))
+    names.update(dict(zip(nifty500["symbol"], nifty500["name"])))
+    sectors = load_sector_cache()
+    sectors.update(dict(zip(nifty500["symbol"], nifty500["sector"])))
+    return pd.DataFrame({"symbol": syms,
+                         "name": [names.get(x, x) for x in syms],
+                         "sector": [sectors.get(x, "") for x in syms]})
+
+
+def load_sector_cache():
+    try:
+        return json.loads(SECTOR_CACHE.read_text())
+    except Exception:
+        return {}
+
+
+def fill_sectors(scans, max_lookups=80):
+    """Stocks outside the Nifty 500 have no sector in NSE's files, so look
+    them up once on Yahoo Finance and remember them in sector_cache.json."""
+    cache = load_sector_cache()
+    looked = 0
+    for rows in scans.values():
+        for row in rows:
+            if row.get("sector"):
+                continue
+            sym = row["symbol"]
+            if sym not in cache and looked < max_lookups:
+                looked += 1
+                try:
+                    info = yf.Ticker(sym + ".NS").info or {}
+                    cache[sym] = info.get("industry") or info.get("sector") or ""
+                except Exception:
+                    cache[sym] = ""
+            row["sector"] = cache.get(sym, "")
+    SECTOR_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
+    if looked:
+        log(f"  looked up {looked} sectors")
 
 
 # -----------------------------------------------------------------------------
@@ -341,7 +399,7 @@ def clean(v, nd=2):
     return round(f, nd)
 
 
-def run_stock_scans(px, universe):
+def run_stock_scans(px, universe, turnover_offset=0):
     close, high, low, vol = px["close"], px["high"], px["low"], px["volume"]
     close = close.ffill(limit=3)
 
@@ -349,7 +407,8 @@ def run_stock_scans(px, universe):
     r_sma = r.rolling(RSI_SMA_LEN).mean()
     e20, e50, e200 = ema(close, EMA_FAST), ema(close, EMA_MID), ema(close, EMA_SLOW)
     adr = ((high - low) / low * 100).rolling(ADR_DAYS).mean().iloc[-1]
-    turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1] / 1e7
+    # turnover_offset=1 intraday: today's volume is still partial, so use the last full day
+    turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1 - turnover_offset] / 1e7
     r6, r3, r1 = pct_change(close, SIX_MONTH_DAYS), pct_change(close, 63), pct_change(close, 21)
     rs = rs_rank(r6, r3, r1)
     rs_score = RS_WEIGHT_6M * r6 + RS_WEIGHT_3M * r3 + RS_WEIGHT_1M * r1
@@ -588,6 +647,8 @@ def save_output(day, mode, stats, scans, markets):
             "rsi_hot": RSI_HOT, "lookback": CROSS_LOOKBACK_DAYS,
             "wk_short": WEEKLY_SMA_SHORT, "wk_long": WEEKLY_SMA_LONG,
             "ipo_years": IPO_YEARS, "ipo_week_days": IPO_LISTING_WEEK_DAYS,
+            "universe": "All NSE stocks" if UNIVERSE == "ALL_NSE" else "Nifty 500",
+            "turnover_days": TURNOVER_DAYS,
         },
         "scans": scans,
         "markets": markets,
@@ -610,9 +671,12 @@ def main_eod(force):
         log(f"Website already shows the final data for {day:%d-%b-%Y}. Nothing to do.")
         return 0
 
-    universe = fetch_nifty500(session)
+    nifty500 = fetch_nifty500(session)
+    equity_list = fetch_equity_list(session)
+    universe = build_universe(nifty500, equity_list, bhav)
+    universe.to_csv(UNIVERSE_FILE, index=False)
     symbols = universe["symbol"].tolist()
-    log(f"Nifty 500 list: {len(symbols)} stocks")
+    log(f"Stocks to scan ({UNIVERSE}): {len(symbols)}")
     log("Downloading price history from Yahoo Finance ...")
     px = add_bhavcopy_day(load_px(symbols, "2y"), bhav, day, symbols)
 
@@ -620,14 +684,16 @@ def main_eod(force):
     scans, stats, nifty_scores = run_stock_scans(px, universe)
 
     log("IPO breakout scan ...")
-    ipos = fetch_ipo_list(session, day)
+    ipos = fetch_ipo_list(equity_list, day)
     log(f"  IPOs listed in last {IPO_YEARS} years: {len(ipos)}")
     ipo_syms = ipos["symbol"].tolist()
     ipo_px = add_bhavcopy_day(load_px(ipo_syms, f"{IPO_YEARS + 1}y"), bhav, day, ipo_syms)
     ipx = cut(merge_px(px, ipo_px), day)
-    sectors = dict(zip(universe["symbol"], universe["sector"]))
+    sectors = load_sector_cache()
+    sectors.update(dict(zip(nifty500["symbol"], nifty500["sector"])))
     scans["ipo"], refs, near = run_ipo_scan(ipx, ipos, sectors, nifty_scores)
     stats["ipo_tracked"] = int(len(ipos))
+    fill_sectors(scans)
     IPO_WATCH_FILE.write_text(json.dumps(near, indent=0))
     log(f"  {len(near)} IPOs saved for intraday watching")
 
@@ -650,10 +716,12 @@ def main_intraday(force):
         log("Today's final (bhavcopy) data is already on the site.")
         return 0
 
-    session = nse_session()
-    universe = fetch_nifty500(session)
+    if UNIVERSE_FILE.exists():
+        universe = pd.read_csv(UNIVERSE_FILE).fillna("")   # last end-of-day scan list
+    else:
+        universe = fetch_nifty500(nse_session())
     symbols = universe["symbol"].tolist()
-    log("Downloading live prices from Yahoo Finance ...")
+    log(f"Downloading live prices for {len(symbols)} stocks from Yahoo Finance ...")
     px = load_px(symbols, "2y")
     ts = pd.Timestamp(today)
     if ts not in px["close"].index or px["close"].loc[ts].notna().sum() < 300:
@@ -662,7 +730,7 @@ def main_intraday(force):
     px = cut(px, today)
 
     log("Running scans ...")
-    scans, stats, nifty_scores = run_stock_scans(px, universe)
+    scans, stats, nifty_scores = run_stock_scans(px, universe, turnover_offset=1)
 
     watch = {}
     if IPO_WATCH_FILE.exists():
@@ -673,11 +741,13 @@ def main_intraday(force):
         ipos = pd.DataFrame([{"symbol": k, "name": v["name"],
                               "listed": pd.Timestamp(v["listed"])} for k, v in watch.items()])
         ipx = cut(merge_px(px, load_px(list(watch), "1y")), today)
-        sectors = dict(zip(universe["symbol"], universe["sector"]))
+        sectors = load_sector_cache()
+        sectors.update(dict(zip(universe["symbol"], universe["sector"])))
         scans["ipo"], refs, _ = run_ipo_scan(ipx, ipos, sectors, nifty_scores, fixed=watch)
     else:
         scans["ipo"] = []
     stats["ipo_tracked"] = prev.get("stats", {}).get("ipo_tracked", len(watch))
+    fill_sectors(scans, max_lookups=20)
 
     listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
     write_charts(listed, ipx, refs)
