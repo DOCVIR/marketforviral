@@ -232,7 +232,8 @@ function render(){
           : `<span class="pill mode eod" title="Official NSE bhavcopy end-of-day data">END OF DAY · NSE bhavcopy</span>`) +
     `<span class="pill">Data date: <b>${esc(DATA.data_date_label)}</b></span>
      <span class="pill">Last updated: <b>${esc(DATA.generated_at)}</b></span>
-     <span class="pill">Passed base filter: <b>${DATA.stats.passed_base_filter}</b> / ${DATA.stats.universe}</span>`;
+     <span class="pill">Passed base filter: <b>${DATA.stats.passed_base_filter}</b> / ${DATA.stats.universe}</span>
+     ${(DATA.stats.base_list||[]).length?`<button class="btn" id="expBase" title="Every stock that passed the base filter, as a TradingView watchlist">⬇ Base list to TradingView</button>`:""}`;
   document.getElementById("grid").innerHTML = marketsTable() + WIDGETS.map(stockTable).join("");
   document.getElementById("foot").innerHTML =
     `Base filter for widgets ① to ④: up more than ${s.min_6m_move}% in 6 months · ADR(${s.adr_days}) above ${s.min_adr}% ·
@@ -263,6 +264,10 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-export]"); if(!b) return;
   const w=WIDGETS.find(x=>x.key===b.dataset.export);
   download(`MFV_${w.key}_${DATA.data_date}.txt`, listFor(w.key).join(","));
+});
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#expBase")) return;
+  download(`MFV_base_filter_${DATA.data_date}.txt`, DATA.stats.base_list.map(tvSym).join(","));
 });
 document.getElementById("expAll").addEventListener("click",()=>{
   if(!DATA) return;

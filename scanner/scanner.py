@@ -39,9 +39,13 @@ import yfinance as yf
 
 # --- Base filter: every stock must pass ALL of these to appear in any widget --
 MIN_6M_MOVE_PCT = 30.0        # Stock must be UP more than this % in ~6 months
-SIX_MONTH_DAYS = 126          # Trading days counted as "6 months"
+SIX_MONTH_DAYS = 126          # Trading days counted as "6 months" (used for RS ranking)
+#  The 6-month filter itself works like TradingView: price now vs. the close
+#  6 calendar months ago. Stocks listed less than 6 months ago use their
+#  performance since listing (TradingView does the same).
 MIN_ADR_PCT = 2.0             # Average Daily Range % must be above this
-ADR_DAYS = 10                 # Number of days used to average the daily range
+ADR_DAYS = 14                 # Days for ADR. TradingView formula:
+                              # (average High - average Low) / Close x 100
 MIN_TURNOVER_CR = 10.0        # Price x volume must be above ₹ this many crore (10 Cr = 100M INR)
 TURNOVER_DAYS = 1             # 1 = today only (like TradingView "Price x vol"); 20 = 20-day average
 
@@ -49,6 +53,7 @@ TURNOVER_DAYS = 1             # 1 = today only (like TradingView "Price x vol");
 #     "ALL_NSE"  = every NSE stock (EQ/BE series) that passes the turnover filter
 #     "NIFTY500" = only Nifty 500 stocks
 UNIVERSE = "ALL_NSE"
+INCLUDE_SME = True            # True = also scan NSE SME (Emerge) stocks, like TradingView
 
 # --- Indicator lengths --------------------------------------------------------
 RSI_LEN = 14                  # RSI period
@@ -154,7 +159,8 @@ def fetch_bhavcopy(session, day):
                     with z.open(z.namelist()[0]) as f:
                         df = pd.read_csv(f)
                 df.columns = [c.strip() for c in df.columns]
-                df = df[df["SctySrs"].astype(str).str.strip().isin(["EQ", "BE"])]
+                series = ["EQ", "BE"] + (["SM", "ST"] if INCLUDE_SME else [])
+                df = df[df["SctySrs"].astype(str).str.strip().isin(series)]
                 df = df.rename(columns={
                     "TckrSymb": "symbol", "OpnPric": "open", "HghPric": "high",
                     "LwPric": "low", "ClsPric": "close", "PrvsClsgPric": "prev_close",
@@ -393,6 +399,19 @@ def weekly_status(close):
     return last > sma_s, last > sma_l
 
 
+def perf_6m_tv(close):
+    """6-month performance the TradingView way: latest close vs. the close on
+    or before the date 6 calendar months ago. Newer listings: since listing."""
+    ref_date = close.index[-1] - pd.DateOffset(months=6)
+    past = close[close.index <= ref_date]
+    base = past.ffill().iloc[-1] if len(past) else pd.Series(np.nan, index=close.columns)
+    first = close.bfill().iloc[0]
+    listed_recently = close.apply(lambda c: c.first_valid_index() is not None
+                                  and c.first_valid_index() > ref_date)
+    base = base.where(~listed_recently, first)
+    return (close.ffill().iloc[-1] / base - 1) * 100
+
+
 def pct_change(close, days):
     return (close.iloc[-1] / close.iloc[-1 - days] - 1) * 100
 
@@ -427,10 +446,13 @@ def run_stock_scans(px, universe, turnover_offset=0):
     r = rsi(close)
     r_sma = r.rolling(RSI_SMA_LEN).mean()
     e20, e50, e200 = ema(close, EMA_FAST), ema(close, EMA_MID), ema(close, EMA_SLOW)
-    adr = ((high - low) / low * 100).rolling(ADR_DAYS).mean().iloc[-1]
+    # ADR% exactly like TradingView: (SMA(high) - SMA(low)) / close x 100
+    adr = ((high.rolling(ADR_DAYS, min_periods=5).mean()
+            - low.rolling(ADR_DAYS, min_periods=5).mean()) / close * 100).iloc[-1]
     # turnover_offset=1 intraday: today's volume is still partial, so use the last full day
     turnover_cr = (close * vol).rolling(TURNOVER_DAYS).mean().iloc[-1 - turnover_offset] / 1e7
     r6, r3, r1 = pct_change(close, SIX_MONTH_DAYS), pct_change(close, 63), pct_change(close, 21)
+    perf6 = perf_6m_tv(close)          # used for the base filter
     rs = rs_rank(r6, r3, r1)
     rs_score = RS_WEIGHT_6M * r6 + RS_WEIGHT_3M * r3 + RS_WEIGHT_1M * r1
     wk_s, wk_l = weekly_status(close)
@@ -438,7 +460,7 @@ def run_stock_scans(px, universe, turnover_offset=0):
 
     last = lambda df: df.iloc[-1]
     stacked = (last(e20) > last(e50)) & (last(e50) > last(e200))
-    base = (r6 > MIN_6M_MOVE_PCT) & (adr > MIN_ADR_PCT) & (turnover_cr > MIN_TURNOVER_CR)
+    base = (perf6 > MIN_6M_MOVE_PCT) & (adr > MIN_ADR_PCT) & (turnover_cr > MIN_TURNOVER_CR)
 
     age_rsi_sma = cross_age(r, r_sma)
     age_ema20 = cross_age(close, e20)
@@ -467,7 +489,7 @@ def run_stock_scans(px, universe, turnover_offset=0):
                 "rsi": clean(r[sym].iloc[-1], 1),
                 "rsi_sma": clean(r_sma[sym].iloc[-1], 1),
                 "rs": clean(rs[sym], 0),
-                "r6m": clean(r6[sym], 1),
+                "r6m": clean(perf6[sym], 1),
                 "adr": clean(adr[sym]),
                 "turnover": clean(turnover_cr[sym], 1),
                 "cross_days": int(age[sym]),
@@ -479,7 +501,8 @@ def run_stock_scans(px, universe, turnover_offset=0):
         log(f"  {key}: {len(rows)} stocks")
 
     stats = {"universe": int(close.iloc[-1].notna().sum()),
-             "passed_base_filter": int(base.fillna(False).sum())}
+             "passed_base_filter": int(base.fillna(False).sum()),
+             "base_list": sorted(base[base.fillna(False)].index.tolist())}
     return results, stats, rs_score.dropna()
 
 
