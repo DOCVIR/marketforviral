@@ -2,7 +2,7 @@
  "mode": "eod",
  "data_date": "2026-12-11",
  "data_date_label": "Fri, 11 Dec 2026",
- "generated_at": "13 Dec 2026, 11:57 AM IST",
+ "generated_at": "13 Dec 2026, 11:59 AM IST",
  "stats": {
   "universe": 817,
   "passed_base_filter": 156,
@@ -30,7 +30,7 @@
    {
     "symbol": "STYLEBAAZA",
     "name": "Baazar Style Retail Limited",
-    "sector": "",
+    "sector": "Apparel Retail",
     "close": 619.05,
     "chg": 5.8,
     "rsi": 78.5,
@@ -46,7 +46,7 @@
    {
     "symbol": "PGIL",
     "name": "Pearl Global Industries Limited",
-    "sector": "",
+    "sector": "Apparel Manufacturing",
     "close": 1565.4,
     "chg": 0.95,
     "rsi": 69.3,
@@ -78,7 +78,7 @@
    {
     "symbol": "MANAKCOAT",
     "name": "Manaksia Coated Metals & Industries Limited",
-    "sector": "",
+    "sector": "Metal Fabrication",
     "close": 172.61,
     "chg": 0.85,
     "rsi": 60.9,
@@ -94,7 +94,7 @@
    {
     "symbol": "SSWL",
     "name": "Steel Strips Wheels Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 439.55,
     "chg": 1.67,
     "rsi": 40.9,
@@ -110,7 +110,7 @@
    {
     "symbol": "SHADOWFAX",
     "name": "Shadowfax Technologies Limited",
-    "sector": "",
+    "sector": "Integrated Freight & Logistics",
     "close": 323.1,
     "chg": 4.36,
     "rsi": 64.1,
@@ -126,7 +126,7 @@
    {
     "symbol": "TIRUPATIFL",
     "name": "Tirupati Forge Limited",
-    "sector": "",
+    "sector": "Metal Fabrication",
     "close": 73.63,
     "chg": 3.63,
     "rsi": 56.5,
@@ -142,7 +142,7 @@
    {
     "symbol": "LUMAXTECH",
     "name": "Lumax Auto Technologies Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 2399.6,
     "chg": 2.76,
     "rsi": 59.0,
@@ -174,7 +174,7 @@
    {
     "symbol": "SHILPAMED",
     "name": "Shilpa Medicare Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 895.9,
     "chg": 2.25,
     "rsi": 48.6,
@@ -190,7 +190,7 @@
    {
     "symbol": "ASKAUTOLTD",
     "name": "ASK Automotive Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 629.2,
     "chg": 2.51,
     "rsi": 53.5,
@@ -238,7 +238,7 @@
    {
     "symbol": "VARROC",
     "name": "Varroc Engineering Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 826.95,
     "chg": 0.93,
     "rsi": 54.7,
@@ -270,7 +270,7 @@
    {
     "symbol": "AARTIPHARM",
     "name": "Aarti Pharmalabs Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 1184.8,
     "chg": 1.7,
     "rsi": 75.3,
@@ -286,7 +286,7 @@
    {
     "symbol": "THELEELA",
     "name": "Leela Palaces Hotels & Resorts Limited",
-    "sector": "",
+    "sector": "Lodging",
     "close": 750.25,
     "chg": 2.89,
     "rsi": 71.4,
@@ -302,7 +302,7 @@
    {
     "symbol": "GHCLTEXTIL",
     "name": "GHCL Textiles Limited",
-    "sector": "",
+    "sector": "Textile Manufacturing",
     "close": 159.32,
     "chg": 1.32,
     "rsi": 73.5,
@@ -318,7 +318,7 @@
    {
     "symbol": "LOTUSDEV",
     "name": "Sri Lotus Developers and Realty Limited",
-    "sector": "",
+    "sector": "Engineering & Construction",
     "close": 235.33,
     "chg": 1.11,
     "rsi": 55.0,
@@ -350,7 +350,7 @@
    {
     "symbol": "KRISHANA",
     "name": "Krishana Phoschem Limited",
-    "sector": "",
+    "sector": "Agricultural Inputs",
     "close": 248.28,
     "chg": -0.58,
     "rsi": 60.0,
@@ -382,7 +382,7 @@
    {
     "symbol": "HIKAL",
     "name": "Hikal Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 257.12,
     "chg": 11.19,
     "rsi": 73.0,
@@ -400,7 +400,7 @@
    {
     "symbol": "TIRUPATIFL",
     "name": "Tirupati Forge Limited",
-    "sector": "",
+    "sector": "Metal Fabrication",
     "close": 73.63,
     "chg": 3.63,
     "rsi": 56.5,
@@ -416,7 +416,7 @@
    {
     "symbol": "ASKAUTOLTD",
     "name": "ASK Automotive Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 629.2,
     "chg": 2.51,
     "rsi": 53.5,
@@ -432,7 +432,7 @@
    {
     "symbol": "YATHARTH",
     "name": "Yatharth Hospital & Trauma Care Services Limited",
-    "sector": "",
+    "sector": "Medical Care Facilities",
     "close": 1098.2,
     "chg": 1.57,
     "rsi": 55.6,
@@ -464,7 +464,7 @@
    {
     "symbol": "SHRINGARMS",
     "name": "Shringar House of Mangalsutra Limited",
-    "sector": "",
+    "sector": "Luxury Goods",
     "close": 271.9,
     "chg": 1.63,
     "rsi": 50.8,
@@ -496,7 +496,7 @@
    {
     "symbol": "LOTUSDEV",
     "name": "Sri Lotus Developers and Realty Limited",
-    "sector": "",
+    "sector": "Engineering & Construction",
     "close": 235.33,
     "chg": 1.11,
     "rsi": 55.0,
@@ -512,7 +512,7 @@
    {
     "symbol": "63MOONS",
     "name": "63 moons technologies limited",
-    "sector": "",
+    "sector": "Software - Application",
     "close": 969.85,
     "chg": -2.21,
     "rsi": 60.3,
@@ -530,7 +530,7 @@
    {
     "symbol": "THELEELA",
     "name": "Leela Palaces Hotels & Resorts Limited",
-    "sector": "",
+    "sector": "Lodging",
     "close": 750.25,
     "chg": 2.89,
     "rsi": 71.4,
@@ -546,7 +546,7 @@
    {
     "symbol": "SHARDAMOTR",
     "name": "Sharda Motor Industries Limited",
-    "sector": "",
+    "sector": "Auto Parts",
     "close": 1151.0,
     "chg": 0.63,
     "rsi": 70.1,
@@ -562,7 +562,7 @@
    {
     "symbol": "AARTIDRUGS",
     "name": "Aarti Drugs Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 548.15,
     "chg": 2.69,
     "rsi": 72.9,
@@ -594,7 +594,7 @@
    {
     "symbol": "HIKAL",
     "name": "Hikal Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 257.12,
     "chg": 11.19,
     "rsi": 73.0,
@@ -610,7 +610,7 @@
    {
     "symbol": "AARTIPHARM",
     "name": "Aarti Pharmalabs Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "close": 1184.8,
     "chg": 1.7,
     "rsi": 75.3,
@@ -626,7 +626,7 @@
    {
     "symbol": "GHCLTEXTIL",
     "name": "GHCL Textiles Limited",
-    "sector": "",
+    "sector": "Textile Manufacturing",
     "close": 159.32,
     "chg": 1.32,
     "rsi": 73.5,
@@ -658,7 +658,7 @@
    {
     "symbol": "AEROPLANE",
     "name": "Amir Chand Jagdish Kumar (Exports) Limited",
-    "sector": "",
+    "sector": "Farm Products",
     "close": 276.08,
     "chg": -0.27,
     "rsi": 72.4,
@@ -674,7 +674,7 @@
    {
     "symbol": "ONEPOINT",
     "name": "One Point One Solutions Limited",
-    "sector": "",
+    "sector": "Specialty Business Services",
     "close": 91.7,
     "chg": 5.66,
     "rsi": 77.7,
@@ -722,7 +722,7 @@
    {
     "symbol": "GOKEX",
     "name": "Gokaldas Exports Limited",
-    "sector": "",
+    "sector": "Apparel Manufacturing",
     "close": 887.65,
     "chg": 1.24,
     "rsi": 74.6,
@@ -756,7 +756,7 @@
    {
     "symbol": "LOTUSDEV",
     "name": "Sri Lotus Developers and Realty Limited",
-    "sector": "",
+    "sector": "Engineering & Construction",
     "close": 235.33,
     "chg": 1.11,
     "rsi": 55.0,
@@ -788,7 +788,7 @@
    {
     "symbol": "SHRINGARMS",
     "name": "Shringar House of Mangalsutra Limited",
-    "sector": "",
+    "sector": "Luxury Goods",
     "close": 271.9,
     "chg": 1.63,
     "rsi": 50.8,
@@ -822,7 +822,7 @@
    {
     "symbol": "DJML",
     "name": "DJ Mediaprint & Logistics Limited",
-    "sector": "",
+    "sector": "Specialty Business Services",
     "listed": "05-Dec-2022",
     "ref_type": "First 6-month high",
     "ref": 69.67,
@@ -838,7 +838,7 @@
    {
     "symbol": "HEGRAPHITE",
     "name": "HEG Limited",
-    "sector": "",
+    "sector": "Electrical Equipment & Parts",
     "listed": "27-Nov-2026",
     "ref_type": "Listing-week high",
     "ref": 589.9,
@@ -854,7 +854,7 @@
    {
     "symbol": "RENTOMOJO",
     "name": "Rentomojo Limited",
-    "sector": "",
+    "sector": "Rental & Leasing Services",
     "listed": "17-Sep-2026",
     "ref_type": "Listing-week high",
     "ref": 581.95,
@@ -870,7 +870,7 @@
    {
     "symbol": "VTMLTD",
     "name": "VTM Limited",
-    "sector": "",
+    "sector": "Textile Manufacturing",
     "listed": "23-Sep-2026",
     "ref_type": "Listing-week high",
     "ref": 46.75,
@@ -886,7 +886,7 @@
    {
     "symbol": "SHRINGARMS",
     "name": "Shringar House of Mangalsutra Limited",
-    "sector": "",
+    "sector": "Luxury Goods",
     "listed": "17-Sep-2025",
     "ref_type": "First 6-month high",
     "ref": 266.5,
@@ -902,7 +902,7 @@
    {
     "symbol": "KWIL",
     "name": "Kwality Wall's (India) Limited",
-    "sector": "",
+    "sector": "Packaged Foods",
     "listed": "16-Feb-2026",
     "ref_type": "First 6-month high",
     "ref": 39.45,
@@ -918,7 +918,7 @@
    {
     "symbol": "MIIL",
     "name": "Meghna Infracon Infrastructure Limited",
-    "sector": "",
+    "sector": "Real Estate - Development",
     "listed": "17-Aug-2026",
     "ref_type": "Listing-week high",
     "ref": 721.0,
@@ -934,7 +934,7 @@
    {
     "symbol": "ANSALBU",
     "name": "Ansal Buildwell Limited",
-    "sector": "",
+    "sector": "Real Estate - Development",
     "listed": "17-Aug-2026",
     "ref_type": "Listing-week high",
     "ref": 76.0,
@@ -950,7 +950,7 @@
    {
     "symbol": "BI",
     "name": "Bilcare Limited",
-    "sector": "",
+    "sector": "Packaging & Containers",
     "listed": "20-Apr-2026",
     "ref_type": "First 6-month high",
     "ref": 113.0,
@@ -966,7 +966,7 @@
    {
     "symbol": "ENNATURE",
     "name": "Ennature Bio Pharma Limited",
-    "sector": "",
+    "sector": "Drug Manufacturers - Specialty & Generic",
     "listed": "04-Nov-2026",
     "ref_type": "Listing-week high",
     "ref": 264.9,

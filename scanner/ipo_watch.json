@@ -195,6 +195,13 @@
 "listed": "2025-07-21",
 "window_end": "2026-01-19"
 },
+"AONESTEELS": {
+"ref": 470.0,
+"ref_type": "Listing-week high",
+"name": "A-One Steels India Limited",
+"listed": "2026-10-01",
+"window_end": "2026-10-08"
+},
 "APOORVA": {
 "ref": 28.049999237060547,
 "ref_type": "Listing-week high",
@@ -460,6 +467,13 @@
 "name": "Bondada Engineering Limited",
 "listed": "2026-10-29",
 "window_end": "2026-11-04"
+},
+"BONFIG": {
+"ref": 659.0,
+"ref_type": "Listing-week high",
+"name": "Bonfiglioli Transmissions Limited",
+"listed": "2026-10-23",
+"window_end": "2026-10-29"
 },
 "BPLPHARMA": {
 "ref": 1553.9000244140625,
@@ -824,6 +838,13 @@
 "name": "Frontier Springs Limited",
 "listed": "2026-04-20",
 "window_end": "2026-10-19"
+},
+"FUSIONCX": {
+"ref": 312.95001220703125,
+"ref_type": "Listing-week high",
+"name": "Fusion CX Limited",
+"listed": "2026-10-22",
+"window_end": "2026-10-28"
 },
 "GARUDA": {
 "ref": 153.6999969482422,
@@ -2148,6 +2169,13 @@
 "listed": "2025-01-13",
 "window_end": "2025-07-14"
 },
+"SFCTECH": {
+"ref": 478.3999938964844,
+"ref_type": "Listing-week high",
+"name": "SFC Environmental Technologies Limited",
+"listed": "2026-11-03",
+"window_end": "2026-11-09"
+},
 "SGFIN": {
 "ref": 452.79998779296875,
 "ref_type": "First 6-month high",
@@ -2266,6 +2294,13 @@
 "name": "SKY GOLD AND DIAMONDS LIMITED",
 "listed": "2023-01-06",
 "window_end": "2023-07-07"
+},
+"SMT": {
+"ref": 565.75,
+"ref_type": "Listing-week high",
+"name": "Sahajanand Medical Technologies Limited",
+"listed": "2026-10-23",
+"window_end": "2026-10-29"
 },
 "SOFTTECH": {
 "ref": 144.8000030517578,
@@ -2456,6 +2491,13 @@
 "listed": "2026-08-17",
 "window_end": "2026-08-24"
 },
+"SWASTIKAIN": {
+"ref": 220.5,
+"ref_type": "Listing-week high",
+"name": "Swastika Infra Limited",
+"listed": "2026-09-30",
+"window_end": "2026-10-07"
+},
 "SYMBIOTEC": {
 "ref": 1180.0,
 "ref_type": "Listing-week high",
@@ -2553,6 +2595,13 @@
 "name": "Tamilnad Mercantile Bank Limited",
 "listed": "2022-09-15",
 "window_end": "2023-03-16"
+},
+"TONBO": {
+"ref": 1344.0,
+"ref_type": "Listing-week high",
+"name": "Tonbo Imaging India Limited",
+"listed": "2026-10-23",
+"window_end": "2026-10-29"
 },
 "TRANSCOR": {
 "ref": 25.25,
@@ -2770,6 +2819,13 @@
 "name": "Yogi Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-24"
+},
+"ZETWERK": {
+"ref": 168.8699951171875,
+"ref_type": "Listing-week high",
+"name": "Zetwerk Manufacturing Businesses Limited",
+"listed": "2026-10-23",
+"window_end": "2026-10-29"
 },
 "ZIMLAB": {
 "ref": 124.3499984741211,
