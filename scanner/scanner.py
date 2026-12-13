@@ -20,6 +20,7 @@
 import io
 import json
 import math
+import os
 import sys
 import time
 import zipfile
@@ -30,6 +31,9 @@ import numpy as np
 import pandas as pd
 import requests
 import yfinance as yf
+
+import angel
+from nse_store import NSEStore
 
 
 # =============================================================================
@@ -99,6 +103,14 @@ INTRADAY_END = dtime(15, 45)    # IST (a little after the close for the last tic
 # --- Chart popup: how many daily candles to save for each listed stock -------
 CHART_BARS = 250
 
+# --- Where prices come from -----------------------------------------------------
+#     "NSE"   = our own history built from NSE's daily bhavcopy files (official)
+#     "YAHOO" = Yahoo Finance (the old way)
+#     Live intraday prices: Angel One when its 4 GitHub Secrets are set, else Yahoo.
+DATA_SOURCE = "NSE"
+HISTORY_YEARS = 6             # years of NSE history kept (IPO widget needs ~5.5)
+NSE_INDEX_NAMES = {"^NSEI": "Nifty 50", "^NSEBANK": "Nifty Bank"}
+
 # --- How far back to look for the most recent bhavcopy ------------------------
 LOOKBACK_CALENDAR_DAYS = 7
 
@@ -109,6 +121,7 @@ LOOKBACK_CALENDAR_DAYS = 7
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "docs" / "data.json"
 CHART_DIR = ROOT / "docs" / "charts"
+STORE_DIR = ROOT / "data" / "nse"           # saved in GitHub's build cache
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
 EQUITY_LIST_CACHE = ROOT / "scanner" / "equity_list_cache.csv"
 IPO_WATCH_FILE = ROOT / "scanner" / "ipo_watch.json"   # made by the EOD run, used intraday
@@ -612,17 +625,28 @@ def write_charts(symbols, px, refs=None):
     log(f"  saved {len(symbols)} chart files")
 
 
-def run_markets(data_day):
+def run_markets(data_day, store=None, live=None):
     """Markets panel: Nifty, Bank Nifty, Gold, Silver, DXY.
-    Indian indices are cut at the bhavcopy date so all NSE data is the same day."""
+    Nifty / Bank Nifty come from NSE's own index files when available (plus the
+    live price intraday); Gold, Silver and DXY come from Yahoo Finance."""
     rows = []
     for name, code in MARKETS.items():
         try:
-            d = yf.download(code, period="2y", interval="1d", auto_adjust=False,
-                            progress=False)
-            c = d["Close"]
-            c = (c.iloc[:, 0] if isinstance(c, pd.DataFrame) else c).dropna()
-            c.index = pd.to_datetime(c.index).tz_localize(None).normalize()
+            c = None
+            if store is not None and code in NSE_INDEX_NAMES:
+                idx = store.load_index(NSE_INDEX_NAMES[code],
+                                       start=pd.Timestamp(data_day) - pd.DateOffset(years=2))
+                if idx is not None and len(idx) > 200:
+                    c = idx["close"].dropna()
+                    if live is not None and code in live.index and pd.notna(live.at[code, "close"]):
+                        c.loc[pd.Timestamp(data_day)] = float(live.at[code, "close"])
+                        c = c.sort_index()
+            if c is None:
+                d = yf.download(code, period="2y", interval="1d", auto_adjust=False,
+                                progress=False)
+                c = d["Close"]
+                c = (c.iloc[:, 0] if isinstance(c, pd.DataFrame) else c).dropna()
+                c.index = pd.to_datetime(c.index).tz_localize(None).normalize()
             if code.startswith("^NSE"):
                 c = c[c.index <= pd.Timestamp(data_day)]
             cf = c.to_frame(code)
@@ -658,6 +682,52 @@ def load_px(symbols, period):
             for k, v in raw.items()}
 
 
+def store_px(store, symbols, day, years):
+    px = store.load(symbols, start=pd.Timestamp(day) - pd.Timedelta(days=int(365.25 * years)))
+    if px is None:
+        raise RuntimeError("NSE store is empty")
+    return cut(px, day)
+
+
+def add_live_day(px, live, day):
+    """Put today's live prices in as the latest (still unfinished) day."""
+    ts = pd.Timestamp(day)
+    cols = [c for c in px["close"].columns if c in live.index]
+    for k in ["open", "high", "low", "close", "volume"]:
+        w = px[k]
+        if ts not in w.index:
+            w.loc[ts] = np.nan
+        w.loc[ts, cols] = pd.to_numeric(live.loc[cols, k], errors="coerce").values
+        px[k] = w.sort_index()
+    return px
+
+
+def get_live(symbols, today):
+    """Live prices for today: Angel One (real-time) if set up, else Yahoo."""
+    obj = angel.connect(log)
+    if obj is not None:
+        try:
+            live = angel.live_bars(obj, symbols, log)
+            if live is not None and len(live) > len(symbols) * 0.5:
+                return live, "Angel One (real-time)"
+        except Exception as e:
+            log(f"  Angel One prices failed ({e}) - using Yahoo")
+    raw = load_px(list(symbols), "5d")
+    ts = pd.Timestamp(today)
+    if ts not in raw["close"].index:
+        return None, None
+    live = pd.DataFrame({k: raw[k].loc[ts] for k in ["open", "high", "low", "close", "volume"]})
+    for code in ["^NSEI", "^NSEBANK"]:
+        try:
+            d = yf.download(code, period="5d", interval="1d", auto_adjust=False, progress=False)
+            d.index = pd.to_datetime(d.index).tz_localize(None).normalize()
+            if ts in d.index:
+                live.loc[code, "close"] = float(np.ravel(d.loc[ts, "Close"])[0])
+        except Exception:
+            pass
+    return live.dropna(subset=["close"]), "Yahoo (about 15 min delayed)"
+
+
 def merge_px(a, b):
     """Join two price sets; columns in `b` replace the same columns in `a`."""
     out = {}
@@ -678,9 +748,11 @@ def read_previous():
         return {}
 
 
-def save_output(day, mode, stats, scans, markets):
+def save_output(day, mode, stats, scans, markets, live_source=None):
     output = {
-        "mode": mode,                         # "eod" = bhavcopy, "live" = intraday
+        "mode": mode,
+        "source": "NSE bhavcopy" if DATA_SOURCE == "NSE" else "Yahoo Finance",
+        "live_source": live_source,                         # "eod" = bhavcopy, "live" = intraday
         "data_date": f"{day:%Y-%m-%d}",
         "data_date_label": f"{day:%a, %d %b %Y}",
         "generated_at": f"{datetime.now(IST):%d %b %Y, %I:%M %p} IST",
@@ -716,14 +788,27 @@ def main_eod(force):
         log(f"Website already shows the final data for {day:%d-%b-%Y}. Nothing to do.")
         return 0
 
+    store = None
+    if DATA_SOURCE == "NSE":
+        store = NSEStore(STORE_DIR, session, log)
+        store.sync(day, HISTORY_YEARS)
+        store.update_corporate_actions(day, HISTORY_YEARS)
+        if os.environ.get("GITHUB_ENV"):      # tell GitHub to save the updated store
+            with open(os.environ["GITHUB_ENV"], "a") as fh:
+                fh.write("STORE_CHANGED=1\n")
+
     nifty500 = fetch_nifty500(session)
     equity_list = fetch_equity_list(session)
     universe = build_universe(nifty500, equity_list, bhav)
     universe.to_csv(UNIVERSE_FILE, index=False)
     symbols = universe["symbol"].tolist()
     log(f"Stocks to scan ({UNIVERSE}): {len(symbols)}")
-    log("Downloading price history from Yahoo Finance ...")
-    px = add_bhavcopy_day(load_px(symbols, "2y"), bhav, day, symbols)
+    if store is not None:
+        log("Loading price history from the NSE store ...")
+        px = store_px(store, symbols, day, 2.2)
+    else:
+        log("Downloading price history from Yahoo Finance ...")
+        px = add_bhavcopy_day(load_px(symbols, "2y"), bhav, day, symbols)
 
     log("Running scans ...")
     scans, stats, nifty_scores = run_stock_scans(px, universe)
@@ -731,8 +816,17 @@ def main_eod(force):
     log("IPO breakout scan ...")
     ipos = fetch_ipo_list(equity_list, day)
     log(f"  IPOs listed in last {IPO_YEARS} years: {len(ipos)}")
-    ipo_syms = ipos["symbol"].tolist()
-    ipo_px = add_bhavcopy_day(load_px(ipo_syms, f"{IPO_YEARS + 1}y"), bhav, day, ipo_syms)
+    if store is not None:
+        first = store.first_day()
+        too_old = ipos["listed"] < first
+        if too_old.any():
+            log(f"  {int(too_old.sum())} IPOs listed before the NSE store starts - skipped")
+        ipos = ipos[~too_old].reset_index(drop=True)
+        ipo_syms = ipos["symbol"].tolist()
+        ipo_px = store_px(store, ipo_syms, day, IPO_YEARS + 0.6)
+    else:
+        ipo_syms = ipos["symbol"].tolist()
+        ipo_px = add_bhavcopy_day(load_px(ipo_syms, f"{IPO_YEARS + 1}y"), bhav, day, ipo_syms)
     ipx = cut(merge_px(px, ipo_px), day)
     sectors = load_sector_cache()
     sectors.update(dict(zip(nifty500["symbol"], nifty500["sector"])))
@@ -745,7 +839,7 @@ def main_eod(force):
     listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
     write_charts(listed, ipx, refs)
     log("Markets panel ...")
-    save_output(day, "eod", stats, scans, run_markets(day))
+    save_output(day, "eod", stats, scans, run_markets(day, store))
     return 0
 
 
@@ -766,26 +860,33 @@ def main_intraday(force):
     else:
         universe = fetch_nifty500(nse_session())
     symbols = universe["symbol"].tolist()
-    log(f"Downloading live prices for {len(symbols)} stocks from Yahoo Finance ...")
-    px = load_px(symbols, "2y")
-    ts = pd.Timestamp(today)
-    if ts not in px["close"].index or px["close"].loc[ts].notna().sum() < 300:
+    watch = json.loads(IPO_WATCH_FILE.read_text()) if IPO_WATCH_FILE.exists() else {}
+    store = NSEStore(STORE_DIR, None, log) if DATA_SOURCE == "NSE" else None
+    if store is not None and store.first_day() is None:
+        store = None                    # cache missing: fall back to Yahoo history
+    log(f"Getting live prices for {len(symbols) + len(watch)} stocks ...")
+    live, live_source = get_live(set(symbols) | set(watch), today)
+    if live is None or len(live) < 100:
         log("No live prices for today (market holiday?) - nothing to do.")
         return 0
-    px = cut(px, today)
+    if store is not None:
+        px = add_live_day(store_px(store, symbols, today, 2.2), live, today)
+    else:
+        px = cut(load_px(symbols, "2y"), today)
 
     log("Running scans ...")
     scans, stats, nifty_scores = run_stock_scans(px, universe, turnover_offset=1)
 
-    watch = {}
-    if IPO_WATCH_FILE.exists():
-        watch = json.loads(IPO_WATCH_FILE.read_text())
     refs, ipx = {}, px
     if watch:
         log(f"IPO scan on {len(watch)} watched IPOs ...")
         ipos = pd.DataFrame([{"symbol": k, "name": v["name"],
                               "listed": pd.Timestamp(v["listed"])} for k, v in watch.items()])
-        ipx = cut(merge_px(px, load_px(list(watch), "1y")), today)
+        if store is not None:
+            wpx = add_live_day(store_px(store, list(watch), today, 1), live, today)
+        else:
+            wpx = load_px(list(watch), "1y")
+        ipx = cut(merge_px(px, wpx), today)
         sectors = load_sector_cache()
         sectors.update(dict(zip(universe["symbol"], universe["sector"])))
         scans["ipo"], refs, _ = run_ipo_scan(ipx, ipos, sectors, nifty_scores, fixed=watch)
@@ -796,7 +897,7 @@ def main_intraday(force):
 
     listed = sorted({row["symbol"] for rows in scans.values() for row in rows})
     write_charts(listed, ipx, refs)
-    save_output(today, "live", stats, scans, run_markets(today))
+    save_output(today, "live", stats, scans, run_markets(today, store, live), live_source)
     return 0
 
 

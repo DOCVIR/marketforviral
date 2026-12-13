@@ -2,3 +2,7 @@ pandas>=2.2
 numpy>=1.26
 requests>=2.31
 yfinance>=0.2.54
+smartapi-python>=1.4
+pyotp>=2.9
+logzero
+websocket-client
