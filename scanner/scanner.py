@@ -257,10 +257,21 @@ def load_sector_cache():
         return {}
 
 
+def nse_sector(session, sym):
+    """Industry of one stock from NSE's quote page data."""
+    r = session.get("https://www.nseindia.com/api/quote-equity",
+                    params={"symbol": sym}, timeout=15)
+    r.raise_for_status()
+    info = r.json().get("industryInfo") or {}
+    return info.get("basicIndustry") or info.get("industry") or info.get("sector") or ""
+
+
 def fill_sectors(scans, max_lookups=80):
-    """Stocks outside the Nifty 500 have no sector in NSE's files, so look
-    them up once on Yahoo Finance and remember them in sector_cache.json."""
-    cache = load_sector_cache()
+    """Stocks outside the Nifty 500 have no sector in NSE's index files, so look
+    them up once (NSE first, then Yahoo) and remember them in sector_cache.json.
+    Failed lookups are not saved, so they are tried again next time."""
+    cache = {k: v for k, v in load_sector_cache().items() if v}
+    session = None
     looked = 0
     for rows in scans.values():
         for row in rows:
@@ -269,15 +280,25 @@ def fill_sectors(scans, max_lookups=80):
             sym = row["symbol"]
             if sym not in cache and looked < max_lookups:
                 looked += 1
+                found = ""
                 try:
-                    info = yf.Ticker(sym + ".NS").info or {}
-                    cache[sym] = info.get("industry") or info.get("sector") or ""
+                    session = session or nse_session()
+                    found = nse_sector(session, sym)
+                    time.sleep(0.4)
                 except Exception:
-                    cache[sym] = ""
+                    pass
+                if not found:
+                    try:
+                        info = yf.Ticker(sym + ".NS").info or {}
+                        found = info.get("industry") or info.get("sector") or ""
+                    except Exception:
+                        pass
+                if found:
+                    cache[sym] = found
             row["sector"] = cache.get(sym, "")
     SECTOR_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True))
     if looked:
-        log(f"  looked up {looked} sectors")
+        log(f"  looked up {looked} sectors, {sum(1 for r in scans.values() for x in r if x['sector'])} rows now have one")
 
 
 # -----------------------------------------------------------------------------
