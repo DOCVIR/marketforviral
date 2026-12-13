@@ -24,9 +24,9 @@ on:
   workflow_dispatch:                # "Run workflow" button
     inputs:
       mode:
-        description: "eod = final bhavcopy update, intraday = live update, test-broker = check the Angel One login only"
+        description: "eod = final bhavcopy update, intraday = live update, test-broker = check the Angel One login only, it-signals = rebuild the IT Signals page only"
         type: choice
-        options: [eod, intraday, test-broker]
+        options: [eod, intraday, test-broker, it-signals]
         default: eod
       force:
         description: "Rebuild even if today's data is already on the site"
@@ -61,6 +61,13 @@ jobs:
           key: nse-history-${{ github.run_id }}
           restore-keys: nse-history-
 
+      - name: Restore saved IT Signals data (hourly candles, monthly history)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/it
+          key: it-data-${{ github.run_id }}
+          restore-keys: it-data-
+
       - name: Install libraries
         run: pip install -r requirements.txt
 
@@ -81,10 +88,15 @@ jobs:
           echo "MODE=$MODE" >> "$GITHUB_ENV"
           if [ "$MODE" = "test-broker" ]; then
             python scanner/scanner.py --test-broker
+          elif [ "$MODE" = "it-signals" ]; then
+            python scanner/it_scan.py --force
+            python scanner/it_scan.py --hourly --force
           elif [ "$MODE" = "intraday" ]; then
             python scanner/scanner.py --intraday $FORCE
+            python scanner/it_scan.py --hourly $FORCE       # IT Signals page: 1-hour signals
           else
             python scanner/scanner.py $FORCE
+            python scanner/it_scan.py $FORCE                # IT Signals page: daily + weekly
           fi
 
       - name: Keep NSE price history for next time
@@ -94,11 +106,18 @@ jobs:
           path: data/nse
           key: nse-history-${{ github.run_id }}
 
+      - name: Keep IT Signals data for next time
+        if: always() && env.IT_CACHE_CHANGED == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: data/it
+          key: it-data-${{ github.run_id }}
+
       - name: Save new data to the website
         run: |
           git config user.name  "marketforviral-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in docs/data.json docs/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json scanner/universe.csv scanner/sector_cache.json; do
+          for f in docs/data.json docs/charts docs/it-signals/data.json docs/it-signals/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json scanner/universe.csv scanner/sector_cache.json; do
             if [ -e "$f" ]; then git add -A "$f"; fi
           done
           if git diff --cached --quiet; then

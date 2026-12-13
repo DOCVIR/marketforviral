@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketForViral — IT Signals Dashboard</title>
+<meta name="description" content="IT Signals v2 scanner for NSE stocks: BUY and SELL signals on 1 hour, daily and weekly charts.">
+<!--
+  =====================================================================
+  IT SIGNALS DASHBOARD  (separate page from the RSI scanner)
+  Reads data.json in this folder, made by scanner/it_scan.py.
+  Colours: edit the block just below.
+  =====================================================================
+-->
+<style>
+  :root{
+    --buy:#2962ff;  --sell:#ff1744;      /* same colours as the triangles in TradingView */
+    --new:#22c55e;
+    --bg:#0b1020; --card:#121a2e; --line:#1f2a44; --text:#e5e9f2; --muted:#8a94ad;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:22px 24px 10px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+  h1{margin:0;font-size:26px} h1 span{color:var(--buy)}
+  .sub{color:var(--muted);font-size:13px}
+  .nav a{color:#93c5fd;font-weight:600;text-decoration:none;margin-right:14px} .nav a.on{color:#fff;border-bottom:2px solid var(--buy)}
+  .meta{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px} .pill b{color:#fff}
+  .bar{padding:6px 24px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+  .bar input{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;min-width:240px}
+  .tabs{display:flex;gap:8px}
+  .tab{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:7px 16px;cursor:pointer;font-weight:700}
+  .tab.on{color:#fff;border-color:#93c5fd;background:#1e293b}
+  main{padding:0 24px 40px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,640px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;overflow:hidden}
+  .card h2{margin:0;padding:12px 16px 2px;font-size:16px;color:var(--c);display:flex;justify-content:space-between;gap:10px}
+  .card h2 .count{background:var(--c);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px}
+  .card .rule{padding:0 16px 10px;color:var(--muted);font-size:12.5px}
+  .tw{overflow:auto;max-height:620px}
+  table{border-collapse:collapse;width:100%;white-space:nowrap}
+  th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+  th{position:sticky;top:0;background:#0f1628;color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  a.sym{color:#fff;text-decoration:none;font-weight:600} a.sym:hover{text-decoration:underline}
+  tr.new a.sym{color:var(--new)}
+  .nm{display:block;color:var(--muted);font-size:11.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:700}
+  .b-new{background:var(--new);color:#062b14} .b-old{border:1px solid var(--muted);color:var(--muted)}
+  .up{color:#4ade80}.dn{color:#f87171}
+  .empty{padding:22px 16px;color:var(--muted)}
+  .tvl{font-size:10.5px;font-weight:700;color:#93c5fd;text-decoration:none;border:1px solid #334155;border-radius:4px;padding:0 4px;margin-left:6px}
+  .btn{background:#1e293b;border:1px solid #334155;color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .card .btn{padding:3px 10px;font-size:11.5px;margin:0 16px 10px}
+  #modal{position:fixed;inset:0;background:rgba(2,6,23,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  #modal.open{display:flex}
+  .mbox{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(1100px,100%);max-height:96vh;overflow:auto}
+  .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .mhead h3{margin:0;font-size:17px}
+  .mlegend{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;padding:8px 16px 0}
+  .mlegend i{display:inline-block;width:14px;height:3px;vertical-align:3px;margin-right:4px}
+  #cPrice{height:420px} #cIt{height:160px}
+  footer{padding:10px 24px 30px;color:var(--muted);font-size:12px}
+  @media(max-width:600px){header,.bar,main,footer{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="nav"><a href="../">RSI Scanner</a><a href="./" class="on">IT Signals</a></div>
+    <h1>IT <span>Signals</span> v2</h1>
+    <div class="sub">BUY / SELL when all 4 agree: DPL · IT band · TRL · TRL MTF histogram — NSE stocks above ₹10 Cr daily turnover</div>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<div class="bar">
+  <div class="tabs" id="tabs"></div>
+  <input id="q" placeholder="Search stock or sector…" autocomplete="off">
+  <button class="btn" id="expAll">⬇ Export this timeframe to TradingView</button>
+</div>
+
+<main id="grid"><div class="empty">Loading…</div></main>
+<footer id="foot"></footer>
+
+<div id="modal"><div class="mbox">
+  <div class="mhead"><h3 id="mTitle"></h3>
+    <div><a class="btn" id="mTv" target="_blank" rel="noopener" style="text-decoration:none">Open in TradingView ↗</a>
+    <button class="btn" id="mClose">✕ Close</button></div></div>
+  <div class="mlegend"><span><i style="background:#f59e0b"></i>DPL</span><span style="color:#2962ff">▲ BUY</span><span style="color:#ff1744">▼ SELL</span>
+    <span><i style="background:#a78bfa"></i>IT band (dotted ±5)</span></div>
+  <div id="cPrice"></div><div id="cIt"></div>
+</div></div>
+<script src="../lib/lightweight-charts.standalone.production.js"></script>
+<script>
+/* Timeframes: key in data.json, folder of chart files, TradingView interval */
+const TFS = [
+  {key:"hourly", label:"1 Hour", dir:"H", tv:"60",  htf:"4 Hour"},
+  {key:"daily",  label:"Daily",  dir:"D", tv:"D",   htf:"Weekly"},
+  {key:"weekly", label:"Weekly", dir:"W", tv:"W",   htf:"Monthly"},
+];
+let DATA=null, TF=localStorage.getItem("itTF")||"daily", sortState={};
+
+const fmt=(v,d=2)=>v==null?"–":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v==null?"–":`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${fmt(v)}%</span>`;
+const sgn=v=>v==null?"–":`<span class="${v>=0?'up':'dn'}">${fmt(v)}</span>`;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tvSym=sym=>"NSE:"+sym.replace(/[&-]/g,"_");
+const tf=()=>TFS.find(t=>t.key===TF);
+const tv=sym=>`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym(sym))}&interval=${tf().tv}`;
+const ago=n=>n===0?`<span class="badge b-new">LATEST</span>`:`<span class="badge b-old">${n} BAR${n>1?"S":""} AGO</span>`;
+
+const COLS=[
+  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}">${esc(r.symbol)}</a><a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
+  ["Sector","sector",r=>esc(r.sector),true],
+  ["Signal","bars_ago",r=>`${ago(r.bars_ago)} <span class="nm" style="display:inline">${esc(r.when)}</span>`],
+  ["Close ₹","close",r=>fmt(r.close)],
+  ["vs DPL","dpl_pct",r=>pct(r.dpl_pct)],
+  ["IT band","it",r=>sgn(r.it)],
+  ["P","p",r=>sgn(r.p)],
+  ["ST","st",r=>sgn(r.st)],
+  ["MTF hist","mtf",r=>sgn(r.mtf)],
+];
+
+function card(side){
+  const sec=DATA[TF]||{}, all=sec[side]||[], q=document.getElementById("q").value.trim().toLowerCase();
+  let rows=all.filter(r=>!q||r.symbol.toLowerCase().includes(q)||(r.name||"").toLowerCase().includes(q)||(r.sector||"").toLowerCase().includes(q));
+  const k=TF+side, st=sortState[k];
+  if(st) rows=[...rows].sort((a,b)=>{const x=a[st.f],y=b[st.f];return (x>y?1:x<y?-1:0)*(st.asc?1:-1);});
+  const buy=side==="buy", s=DATA.settings||{};
+  const rule=buy?`close &gt; DPL(${s.dpl}) · IT band &gt; +${s.it_up} · P &gt; ST and P &gt; 0 · ${tf().htf} histogram &gt; 0 (this and last finished bar)`
+                :`close &lt; DPL(${s.dpl}) · IT band &lt; ${s.it_dn} · P &lt; ST and P &lt; 0 · ${tf().htf} histogram &lt; 0 (this and last finished bar)`;
+  const newN=all.filter(r=>r.bars_ago===0).length;
+  const head=COLS.map(c=>`<th class="${c[3]?'l':''}" data-k="${k}" data-f="${c[1]}">${c[0]}</th>`).join("");
+  const body=rows.map(r=>`<tr class="${r.bars_ago===0?'new':''}">${COLS.map(c=>`<td class="${c[3]?'l':''}">${c[2](r)}</td>`).join("")}</tr>`).join("");
+  return `<section class="card" style="--c:var(--${side})">
+    <h2><span>${buy?"▲ BUY":"▼ SELL"} — ${tf().label}</span><span class="count">${newN} latest · ${all.length} total</span></h2>
+    <div class="rule">${rule}. Signals from the last ${sec.bars??"–"} candles.</div>
+    ${all.length?`<button class="btn" data-export="${side}">⬇ Export to TradingView</button>`:""}
+    ${rows.length?`<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`:`<div class="empty">No ${buy?"BUY":"SELL"} signals.</div>`}
+  </section>`;
+}
+
+function render(){
+  document.getElementById("tabs").innerHTML=TFS.map(t=>`<button class="tab ${t.key===TF?'on':''}" data-tf="${t.key}">${t.label}</button>`).join("");
+  const sec=DATA[TF];
+  document.getElementById("meta").innerHTML=
+    `<span class="pill">${tf().label} as of: <b>${esc(sec?.as_of||"not run yet")}</b></span>
+     <span class="pill">Stocks scanned: <b>${sec?.scanned??"–"}</b></span>
+     <span class="pill">Last updated: <b>${esc(DATA.generated_at)}</b></span>`;
+  document.getElementById("grid").innerHTML = sec ? card("buy")+card("sell")
+    : `<div class="empty">${tf().label} signals have not been calculated yet. ${TF==="hourly"?"They start in market hours (first run after 10:15 AM IST).":""}</div>`;
+  document.getElementById("foot").innerHTML=
+    `Python copy of the "IT Signals v2" TradingView indicator. DPL = Ehlers Super Smoother of HLC3 (${DATA.settings?.dpl}) · IT band = CCI(${DATA.settings?.it_len})/20 ·
+     TRL core = RSI(${DATA.settings?.rsi}) − 50, P = EMA ${DATA.settings?.p}, ST = WMA ${DATA.settings?.st} · MTF histogram = core − WMA ${DATA.settings?.st} on the higher timeframe
+     (1H→4H, Daily→Weekly, Weekly→Monthly). A signal shows only on the first finished candle where all four agree.
+     Daily/Weekly: NSE bhavcopy (adjusted for splits and bonuses), updated after 4:30 PM IST; the weekly candle counts once Friday closes.
+     1 Hour: Angel One candles, updated after each hourly candle closes. Green name = signal on the latest candle. For education only, not investment advice.`;
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tf]"); if(t){TF=t.dataset.tf; localStorage.setItem("itTF",TF); render(); return;}
+  const th=e.target.closest("th[data-k]"); if(th){const k=th.dataset.k,f=th.dataset.f,c=sortState[k];
+    sortState[k]={f,asc:c&&c.f===f?!c.asc:(f==="symbol"||f==="sector"||f==="bars_ago")}; render(); return;}
+  const b=e.target.closest("[data-export]"); if(b){const side=b.dataset.export;
+    download(`IT_${TF}_${side}.txt`,(DATA[TF][side]||[]).map(r=>tvSym(r.symbol)).join(",")); return;}
+  const a=e.target.closest("[data-chart]"); if(a){e.preventDefault(); openChart(a.dataset.chart);}
+});
+document.getElementById("q").addEventListener("input",render);
+document.getElementById("expAll").addEventListener("click",()=>{
+  const s=DATA&&DATA[TF]; if(!s) return;
+  const parts=[["BUY",s.buy],["SELL",s.sell]].filter(p=>p[1].length).map(p=>`###${tf().label} ${p[0]},${p[1].map(r=>tvSym(r.symbol)).join(",")}`);
+  download(`IT_${TF}_all.txt`,parts.join(","));
+});
+function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+
+/* ---------- Chart popup: candles + DPL + triangles, IT band below ---------- */
+let charts=[];
+function closeChart(){charts.forEach(c=>c.remove());charts=[];document.getElementById("modal").classList.remove("open");}
+async function openChart(sym){
+  const row=[...(DATA[TF].buy||[]),...(DATA[TF].sell||[])].find(r=>r.symbol===sym)||{};
+  document.getElementById("mTitle").textContent=`${sym} · ${row.name||""} · ${tf().label}`;
+  document.getElementById("mTv").href=tv(sym);
+  let d; try{d=await (await fetch(`charts/${tf().dir}/${encodeURIComponent(sym)}.json?t=${Date.now()}`)).json();}
+  catch(err){document.getElementById("modal").classList.add("open");document.getElementById("cPrice").innerHTML='<div class="empty">Chart not found. Use "Open in TradingView".</div>';return;}
+  closeChart(); document.getElementById("modal").classList.add("open");
+  const LC=LightweightCharts, intraday=TF==="hourly";
+  const opt=el=>({width:el.clientWidth,height:el.clientHeight,layout:{background:{color:"#121a2e"},textColor:"#cbd5e1"},
+     grid:{vertLines:{color:"#1f2a44"},horzLines:{color:"#1f2a44"}},rightPriceScale:{borderColor:"#1f2a44",minimumWidth:70},
+     timeScale:{borderColor:"#1f2a44",timeVisible:intraday},crosshair:{mode:0}});
+  const pe=document.getElementById("cPrice"), ie=document.getElementById("cIt"); pe.innerHTML=""; ie.innerHTML="";
+  const pc=LC.createChart(pe,opt(pe)), ic=LC.createChart(ie,opt(ie)); charts=[pc,ic];
+  const cs=pc.addCandlestickSeries({upColor:"#22c55e",downColor:"#ef4444",borderVisible:false,wickUpColor:"#22c55e",wickDownColor:"#ef4444"});
+  cs.setData(d.t.map((t,i)=>({time:t,open:d.o[i],high:d.h[i],low:d.l[i],close:d.c[i]})).filter(x=>x.close!=null));
+  const line=(ch,key,color,w=2)=>{const s=ch.addLineSeries({color,lineWidth:w,priceLineVisible:false,lastValueVisible:false});
+     s.setData(d.t.map((t,i)=>({time:t,value:d[key][i]})).filter(x=>x.value!=null));return s;};
+  line(pc,"dpl","#f59e0b");
+  const marks=[...d.buy.map(t=>({time:t,position:"belowBar",color:"#2962ff",shape:"arrowUp",text:"BUY"})),
+               ...d.sell.map(t=>({time:t,position:"aboveBar",color:"#ff1744",shape:"arrowDown",text:"SELL"}))]
+               .sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
+  cs.setMarkers(marks);
+  const it=line(ic,"it","#a78bfa");
+  [5,-5].forEach(v=>it.createPriceLine({price:v,color:v>0?"#22c55e":"#ef4444",lineStyle:2,lineWidth:1,axisLabelVisible:true}));
+  pc.timeScale().subscribeVisibleLogicalRangeChange(r=>r&&ic.timeScale().setVisibleLogicalRange(r));
+  ic.timeScale().subscribeVisibleLogicalRangeChange(r=>r&&pc.timeScale().setVisibleLogicalRange(r));
+  pc.timeScale().setVisibleLogicalRange({from:d.t.length-130,to:d.t.length+3});
+}
+document.getElementById("mClose").addEventListener("click",closeChart);
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeChart();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeChart();});
+
+function load(){
+  fetch("data.json?t="+Date.now()).then(r=>r.json()).then(d=>{
+    if(DATA&&DATA.generated_at===d.generated_at) return; DATA=d; render();
+  }).catch(()=>{if(!DATA)document.getElementById("grid").innerHTML='<div class="empty">No IT Signals data yet. It appears after the first scan.</div>';});
+}
+load(); setInterval(load,3*60*1000);
+</script>
+</body>
+</html>
