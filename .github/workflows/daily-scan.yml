@@ -24,9 +24,9 @@ on:
   workflow_dispatch:                # "Run workflow" button
     inputs:
       mode:
-        description: "eod = final bhavcopy update, intraday = live update"
+        description: "eod = final bhavcopy update, intraday = live update, test-broker = check the Angel One login only"
         type: choice
-        options: [eod, intraday]
+        options: [eod, intraday, test-broker]
         default: eod
       force:
         description: "Rebuild even if today's data is already on the site"
@@ -79,7 +79,9 @@ jobs:
             "52 3 * * 1-5"|"7,22,37,52 4-9 * * 1-5"|"2 10 * * 1-5") MODE=intraday ;;
           esac
           echo "MODE=$MODE" >> "$GITHUB_ENV"
-          if [ "$MODE" = "intraday" ]; then
+          if [ "$MODE" = "test-broker" ]; then
+            python scanner/scanner.py --test-broker
+          elif [ "$MODE" = "intraday" ]; then
             python scanner/scanner.py --intraday $FORCE
           else
             python scanner/scanner.py $FORCE

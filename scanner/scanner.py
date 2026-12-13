@@ -901,9 +901,26 @@ def main_intraday(force):
     return 0
 
 
+def test_broker():
+    """Check the Angel One login and show a few live prices. Changes nothing on the site."""
+    obj = angel.connect(log)
+    if obj is None:
+        log("BROKER TEST FAILED: could not log in to Angel One (see the message above).")
+        return 1
+    live = angel.live_bars(obj, ["RELIANCE", "TCS", "HDFCBANK", "INFY"], log)
+    if live is None or live.empty:
+        log("BROKER TEST FAILED: logged in, but no prices came back.")
+        return 1
+    log("BROKER TEST OK - prices from Angel One (last trading day when the market is closed):")
+    log("\n" + live.to_string())
+    return 0
+
+
 def main():
     force = "--force" in sys.argv
     log("=== marketforviral scanner starting ===")
+    if "--test-broker" in sys.argv:
+        return test_broker()
     if "--intraday" in sys.argv:
         return main_intraday(force)
     return main_eod(force)
