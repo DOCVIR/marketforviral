@@ -6,6 +6,13 @@
 "listed": "2022-11-28",
 "window_end": "2023-05-29"
 },
+"AARNAV": {
+"ref": 37.4,
+"ref_type": "First 6-month high",
+"name": "Aarnav Fashions Limited",
+"listed": "2026-02-25",
+"window_end": "2026-08-26"
+},
 "AARTIPHARM": {
 "ref": 425.0,
 "ref_type": "First 6-month high",
@@ -40,6 +47,13 @@
 "name": "Acme Solar Holdings Limited",
 "listed": "2024-11-13",
 "window_end": "2025-05-14"
+},
+"ACSTECH": {
+"ref": 84.38,
+"ref_type": "First 6-month high",
+"name": "ACS Technologies Limited",
+"listed": "2026-04-20",
+"window_end": "2026-10-19"
 },
 "AEGISVOPAK": {
 "ref": 302.0,
@@ -146,12 +160,12 @@
 "listed": "2025-09-09",
 "window_end": "2026-03-10"
 },
-"ANANDRATHI": {
-"ref": 180.3375,
-"ref_type": "First 6-month high",
-"name": "Anand Rathi Wealth Limited",
-"listed": "2021-12-14",
-"window_end": "2022-06-14"
+"AMARJOTHI": {
+"ref": 166.0,
+"ref_type": "Listing-week high",
+"name": "Amarjothi Spinning Mills Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "ANSALBU": {
 "ref": 76.0,
@@ -236,13 +250,6 @@
 "name": "Atlanta Electricals Limited",
 "listed": "2025-09-29",
 "window_end": "2026-03-30"
-},
-"AUGMONT": {
-"ref": 1019.8,
-"ref_type": "Listing-week high",
-"name": "Augmont Enterprises Limited",
-"listed": "2026-08-31",
-"window_end": "2026-09-04"
 },
 "AUSTENG": {
 "ref": 133.9,
@@ -412,6 +419,13 @@
 "listed": "2026-08-17",
 "window_end": "2026-11-26"
 },
+"BRIGHTBR": {
+"ref": 265.0,
+"ref_type": "Listing-week high",
+"name": "Bright Brothers Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "BRIGHTOUTD": {
 "ref": 395.9,
 "ref_type": "Listing-week high",
@@ -475,13 +489,6 @@
 "listed": "2026-07-24",
 "window_end": "2026-07-30"
 },
-"COMPEAU": {
-"ref": 420.0,
-"ref_type": "Listing-week high",
-"name": "Competent Automobiles Company Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
-},
 "COMSYN": {
 "ref": 111.8,
 "ref_type": "First 6-month high",
@@ -509,6 +516,13 @@
 "name": "Aditya Infotech Limited",
 "listed": "2025-08-05",
 "window_end": "2026-02-03"
+},
+"CRAVATEX": {
+"ref": 372.5,
+"ref_type": "Listing-week high",
+"name": "Cravatex Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "CROWN": {
 "ref": 49.4,
@@ -629,13 +643,6 @@
 "listed": "2022-04-12",
 "window_end": "2022-10-11"
 },
-"EASTWEST": {
-"ref": 2.52,
-"ref_type": "Listing-week high",
-"name": "East West Freight Carriers Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
-},
 "EBGNG": {
 "ref": 401.7,
 "ref_type": "First 6-month high",
@@ -748,6 +755,13 @@
 "listed": "2026-10-22",
 "window_end": "2026-10-28"
 },
+"GALAPREC": {
+"ref": 1480.0,
+"ref_type": "First 6-month high",
+"name": "Gala Precision Engineering Limited",
+"listed": "2024-09-09",
+"window_end": "2025-03-10"
+},
 "GARUDA": {
 "ref": 153.7,
 "ref_type": "First 6-month high",
@@ -768,13 +782,6 @@
 "name": "GHCL Textiles Limited",
 "listed": "2023-06-12",
 "window_end": "2023-12-11"
-},
-"GKSL": {
-"ref": 148.34,
-"ref_type": "First 6-month high",
-"name": "Gujarat Kidney And Super Speciality Limited",
-"listed": "2025-12-30",
-"window_end": "2026-06-30"
 },
 "GMRP&UI": {
 "ref": 48.0,
@@ -1000,6 +1007,13 @@
 "listed": "2025-09-25",
 "window_end": "2026-03-25"
 },
+"IXIGO": {
+"ref": 197.5,
+"ref_type": "First 6-month high",
+"name": "Le Travenues Technology Limited",
+"listed": "2024-06-18",
+"window_end": "2024-12-17"
+},
 "JAYKAY": {
 "ref": 219.7,
 "ref_type": "First 6-month high",
@@ -1063,6 +1077,13 @@
 "listed": "2026-10-08",
 "window_end": "2026-10-14"
 },
+"KAMANWALA": {
+"ref": 19.51,
+"ref_type": "Listing-week high",
+"name": "Kamanwala Housing Construction Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "KANCOTEA": {
 "ref": 57.2,
 "ref_type": "Listing-week high",
@@ -1105,19 +1126,19 @@
 "listed": "2026-10-27",
 "window_end": "2026-11-02"
 },
-"KIRANVYPAR": {
-"ref": 225.4,
-"ref_type": "First 6-month high",
-"name": "Kiran Vyapar Limited",
-"listed": "2026-04-20",
-"window_end": "2026-10-19"
-},
 "KIRLPNU": {
 "ref": 349.925,
 "ref_type": "First 6-month high",
 "name": "Kirloskar Pneumatic Company Limited",
 "listed": "2023-04-26",
 "window_end": "2023-10-25"
+},
+"KJMCFIN": {
+"ref": 79.7,
+"ref_type": "Listing-week high",
+"name": "KJMC Financial Services Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "KMCSHIL": {
 "ref": 148.0,
@@ -1202,6 +1223,13 @@
 "name": "KSH International Limited",
 "listed": "2025-12-23",
 "window_end": "2026-06-23"
+},
+"KUSUMGAR": {
+"ref": 629.2,
+"ref_type": "Listing-week high",
+"name": "Kusumgar Limited",
+"listed": "2026-07-15",
+"window_end": "2026-07-21"
 },
 "KWIL": {
 "ref": 39.45,
@@ -1293,13 +1321,6 @@
 "name": "Lloyds Metals And Energy Limited",
 "listed": "2023-07-17",
 "window_end": "2024-01-15"
-},
-"LOTUSCHO": {
-"ref": 635.0,
-"ref_type": "Listing-week high",
-"name": "Lotus Chocolate Company Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "LOTUSDEV": {
 "ref": 218.49,
@@ -1728,13 +1749,6 @@
 "listed": "2023-03-06",
 "window_end": "2023-09-04"
 },
-"POLYSPIN": {
-"ref": 34.79,
-"ref_type": "Listing-week high",
-"name": "Polyspin Exports Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
-},
 "PPLPHARMA": {
 "ref": 200.0,
 "ref_type": "First 6-month high",
@@ -1917,6 +1931,13 @@
 "listed": "2024-02-14",
 "window_end": "2024-08-14"
 },
+"RRECL": {
+"ref": 149.9,
+"ref_type": "Listing-week high",
+"name": "RDB Real Estate Constructions Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "RRKABEL": {
 "ref": 1820.0,
 "ref_type": "First 6-month high",
@@ -2064,6 +2085,13 @@
 "listed": "2022-04-04",
 "window_end": "2022-10-03"
 },
+"SHERVANI": {
+"ref": 367.4,
+"ref_type": "Listing-week high",
+"name": "Shervani Industrial Syndicate Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "SHINDL": {
 "ref": 179.99,
 "ref_type": "First 6-month high",
@@ -2098,6 +2126,13 @@
 "name": "Shringar House of Mangalsutra Limited",
 "listed": "2025-09-17",
 "window_end": "2026-03-18"
+},
+"SHRJAGP": {
+"ref": 801.25,
+"ref_type": "Listing-week high",
+"name": "Shri Jagdamba Polymers Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "SHUKRAMED": {
 "ref": 92.4,
@@ -2232,13 +2267,6 @@
 "listed": "2026-08-17",
 "window_end": "2026-08-24"
 },
-"STUDDS": {
-"ref": 600.0,
-"ref_type": "First 6-month high",
-"name": "Studds Accessories Limited",
-"listed": "2025-11-07",
-"window_end": "2026-05-08"
-},
 "STYLEBAAZA": {
 "ref": 431.15,
 "ref_type": "First 6-month high",
@@ -2288,6 +2316,13 @@
 "listed": "2021-12-28",
 "window_end": "2022-06-28"
 },
+"SUPTANERY": {
+"ref": 8.77,
+"ref_type": "Listing-week high",
+"name": "Super Tannery Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "SVGLOBAL": {
 "ref": 144.98,
 "ref_type": "Listing-week high",
@@ -2322,13 +2357,6 @@
 "name": "Swarnsarita Jewels India Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
-},
-"SWASTIKAIN": {
-"ref": 220.5,
-"ref_type": "Listing-week high",
-"name": "Swastika Infra Limited",
-"listed": "2026-09-30",
-"window_end": "2026-10-07"
 },
 "SYMBIOTEC": {
 "ref": 1180.0,
@@ -2427,6 +2455,13 @@
 "name": "Transcorp International Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
+},
+"TRANSPEK": {
+"ref": 1475.0,
+"ref_type": "First 6-month high",
+"name": "Transpek Industry Limited",
+"listed": "2026-04-20",
+"window_end": "2026-10-19"
 },
 "TRITONV": {
 "ref": 1219.3,
@@ -2561,13 +2596,6 @@
 "listed": "2024-10-18",
 "window_end": "2025-04-17"
 },
-"VISL": {
-"ref": 25.57,
-"ref_type": "Listing-week high",
-"name": "Vedanta Iron and Steel Limited",
-"listed": "2026-06-15",
-"window_end": "2026-06-19"
-},
 "VOEPL": {
 "ref": 495.0,
 "ref_type": "Listing-week high",
@@ -2637,12 +2665,5 @@
 "name": "Zim Laboratories Limited",
 "listed": "2022-11-25",
 "window_end": "2023-05-26"
-},
-"ZODIAC": {
-"ref": 174.8,
-"ref_type": "First 6-month high",
-"name": "Zodiac Energy Limited",
-"listed": "2021-12-14",
-"window_end": "2022-06-14"
 }
 }
