@@ -39,13 +39,15 @@ on:
 permissions:
   contents: write                   # lets the job save data.json
 
-concurrency:
-  group: site-update
-  cancel-in-progress: false
-
 jobs:
+  # ---------------------------------------------------------------
+  # Job 1: main dashboard (and Daily/Weekly IT Signals after close)
+  # ---------------------------------------------------------------
   scan:
     runs-on: ubuntu-latest
+    concurrency:                  # one main-dashboard run at a time
+      group: site-update
+      cancel-in-progress: false
     timeout-minutes: 120          # the very first run downloads ~6 years of NSE files
     steps:
       - name: Get the code
@@ -84,20 +86,6 @@ jobs:
           MODE: ${{ inputs.mode }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
-          # Saves the website files right away (used so the main dashboard does not
-          # wait for the slower IT Signals 1-hour download)
-          save_site() {
-            git config user.name  "marketforviral-bot"
-            git config user.email "actions@users.noreply.github.com"
-            for f in docs/data.json docs/charts scanner/universe.csv scanner/sector_cache.json; do
-              if [ -e "$f" ]; then git add -A "$f"; fi
-            done
-            if ! git diff --cached --quiet; then
-              git commit -m "Live update $(TZ=Asia/Kolkata date '+%d %b %Y %H:%M IST')"
-              git pull --rebase -X theirs || true
-              git push || true
-            fi
-          }
           # Intraday if started by an intraday timer or chosen by hand
           case "$SCHEDULE" in
             "52 3 * * 1-5"|"7,22,37,52 4-9 * * 1-5"|"2 10 * * 1-5") MODE=intraday ;;
@@ -109,9 +97,7 @@ jobs:
             python scanner/it_scan.py --force
             python scanner/it_scan.py --hourly --force
           elif [ "$MODE" = "intraday" ]; then
-            python scanner/scanner.py --intraday $FORCE
-            save_site                                       # main dashboard goes live now
-            python scanner/it_scan.py --hourly $FORCE       # IT Signals page: 1-hour signals
+            python scanner/scanner.py --intraday $FORCE     # IT 1-hour runs in its own job below
           else
             python scanner/scanner.py $FORCE
             python scanner/it_scan.py $FORCE                # IT Signals page: daily + weekly
@@ -132,16 +118,69 @@ jobs:
           key: it-data-${{ github.run_id }}
 
       - name: Save new data to the website
-        run: |
-          git config user.name  "marketforviral-bot"
-          git config user.email "actions@users.noreply.github.com"
-          for f in docs/data.json docs/charts docs/it-signals/data.json docs/it-signals/charts scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json scanner/universe.csv scanner/sector_cache.json; do
-            if [ -e "$f" ]; then git add -A "$f"; fi
-          done
-          if git diff --cached --quiet; then
-            echo "No new data - nothing to save."
-          else
-            git commit -m "Daily scan update $(TZ=Asia/Kolkata date '+%d %b %Y %H:%M IST')"
-            git pull --rebase -X theirs || true
-            git push
-          fi
+        run: >
+          bash scripts/save_site.sh "Daily scan update"
+          docs/data.json docs/charts docs/it-signals/data.json docs/it-signals/charts
+          scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json
+          scanner/universe.csv scanner/sector_cache.json
+
+  # ---------------------------------------------------------------
+  # Job 2: IT Signals 1-hour (live market only). Runs side by side
+  # with Job 1, so the slow Angel One candle download (~30 min)
+  # never holds up the main dashboard.
+  # ---------------------------------------------------------------
+  it-hourly:
+    if: >-
+      inputs.mode == 'intraday' ||
+      contains(fromJSON('["52 3 * * 1-5","7,22,37,52 4-9 * * 1-5","2 10 * * 1-5"]'), github.event.schedule)
+    runs-on: ubuntu-latest
+    concurrency:                  # one hourly download at a time; extra starts wait or are skipped
+      group: it-hourly
+      cancel-in-progress: false
+    timeout-minutes: 75
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Restore saved NSE price history (for split/bonus adjustments)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/nse
+          key: nse-history-${{ github.run_id }}
+          restore-keys: nse-history-
+
+      - name: Restore saved IT Signals data
+        uses: actions/cache/restore@v4
+        with:
+          path: data/it
+          key: it-data-${{ github.run_id }}
+          restore-keys: it-data-
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: IT Signals 1-hour scan
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+        run: python scanner/it_scan.py --hourly
+
+      - name: Keep IT Signals data for next time
+        if: always() && env.IT_CACHE_CHANGED == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: data/it
+          key: it-data-h-${{ github.run_id }}
+
+      - name: Save new data to the website
+        run: >
+          bash scripts/save_site.sh "IT 1H update"
+          docs/it-signals/data.json docs/it-signals/charts
