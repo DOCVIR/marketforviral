@@ -8,7 +8,10 @@
 #    using Yahoo Finance prices (delayed ~15 min). The 4:30 PM bhavcopy run
 #    then replaces them with the official final data for the day.
 #  - You can also run it by hand: GitHub > Actions > Daily NSE scan > Run workflow
-#  NOTE: GitHub's timer can start a few minutes late on busy days.
+#  NOTE: GitHub's own timer is often HOURS late (or skipped) on free accounts.
+#  So an outside timer (cron-job.org) also starts this workflow on time, using
+#  the "Run workflow" API with mode=intraday or mode=eod. GitHub's timers below
+#  stay on only as a backup; extra runs are harmless (they skip if nothing is new).
 # =====================================================================
 name: Daily NSE scan
 
@@ -81,6 +84,20 @@ jobs:
           MODE: ${{ inputs.mode }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
+          # Saves the website files right away (used so the main dashboard does not
+          # wait for the slower IT Signals 1-hour download)
+          save_site() {
+            git config user.name  "marketforviral-bot"
+            git config user.email "actions@users.noreply.github.com"
+            for f in docs/data.json docs/charts scanner/universe.csv scanner/sector_cache.json; do
+              if [ -e "$f" ]; then git add -A "$f"; fi
+            done
+            if ! git diff --cached --quiet; then
+              git commit -m "Live update $(TZ=Asia/Kolkata date '+%d %b %Y %H:%M IST')"
+              git pull --rebase -X theirs || true
+              git push || true
+            fi
+          }
           # Intraday if started by an intraday timer or chosen by hand
           case "$SCHEDULE" in
             "52 3 * * 1-5"|"7,22,37,52 4-9 * * 1-5"|"2 10 * * 1-5") MODE=intraday ;;
@@ -93,6 +110,7 @@ jobs:
             python scanner/it_scan.py --hourly --force
           elif [ "$MODE" = "intraday" ]; then
             python scanner/scanner.py --intraday $FORCE
+            save_site                                       # main dashboard goes live now
             python scanner/it_scan.py --hourly $FORCE       # IT Signals page: 1-hour signals
           else
             python scanner/scanner.py $FORCE

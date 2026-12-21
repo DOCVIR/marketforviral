@@ -13,7 +13,9 @@
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -29,6 +31,8 @@ DAILY_BARS = 3          # list signals from the last 3 daily candles
 WEEKLY_BARS = 2         # ... last 2 finished weekly candles
 HOURLY_BARS = 7         # ... last 7 hourly candles (about one trading day)
 HISTORY_YEARS = 6       # daily history used (from the NSE store)
+HOURLY_WORKERS = 3      # hourly downloads running side by side (Angel allows about 3 per second)
+HOURLY_RATE = 2.5       # max hourly-candle requests per second (Angel's limit is 3; we stay a bit under)
 HOURLY_DAYS = 390       # hourly history kept (Angel One gives up to ~400 days per request)
 CHART_BARS = 250        # candles saved for the chart popup
 # -----------------------------------------------------------------------------
@@ -241,10 +245,27 @@ def adjust_hourly(df, sym, events):
     return df
 
 
-def fetch_hourly(obj, token, start, end, log_fail):
+class RateLimiter:
+    """Lets at most `rate` requests start per second, shared by all download threads."""
+    def __init__(self, rate):
+        self.gap = 1.0 / rate
+        self.next_slot = time.monotonic()
+        self.lock = threading.Lock()
+
+    def wait(self):
+        with self.lock:
+            now = time.monotonic()
+            slot = max(now, self.next_slot)
+            self.next_slot = slot + self.gap
+        time.sleep(max(0.0, slot - now))
+
+
+def fetch_hourly(obj, token, start, end, log_fail, limiter):
     params = {"exchange": "NSE", "symboltoken": token, "interval": "ONE_HOUR",
               "fromdate": f"{start:%Y-%m-%d %H:%M}", "todate": f"{end:%Y-%m-%d %H:%M}"}
+    msg = "no reply"
     for attempt in range(4):
+        limiter.wait()                           # keeps all threads together under Angel's limit
         try:
             res = obj.getCandleData(params)
             if res and res.get("status") and res.get("data") is not None:
@@ -258,7 +279,7 @@ def fetch_hourly(obj, token, start, end, log_fail):
             msg = (res or {}).get("message", "no reply")
         except Exception as e:
             msg = str(e)
-        time.sleep(1.5 * (attempt + 1))          # "too many requests" -> wait and retry
+        time.sleep(2.0 * (attempt + 1))          # "too many requests" -> wait and retry
     log_fail(msg)
     return None
 
@@ -296,20 +317,31 @@ def run_hourly(force):
 
     today = now.replace(tzinfo=None)
     fails = []
-    log(f"IT 1H: downloading hourly candles for {len(tokens)} stocks (about 3 per second) ...")
+    log(f"IT 1H: downloading hourly candles for {len(tokens)} stocks "
+        f"({HOURLY_WORKERS} at a time, about {HOURLY_RATE:g} per second) ...")
     t0 = time.time()
-    for n, (sym, tok) in enumerate(sorted(tokens.items())):
+    limiter = RateLimiter(HOURLY_RATE)
+    done = [0]
+    lock = threading.Lock()
+
+    def one(item):
+        sym, tok = item
         old = cache.get(sym)
         start = (old.index[-1].normalize() if old is not None and len(old)
                  else today - timedelta(days=HOURLY_DAYS)).replace(hour=9, minute=15)
-        new = fetch_hourly(obj, tok, start, today, lambda m, s=sym: fails.append(f"{s}: {m}"))
-        if new is not None:
-            df = new if old is None else pd.concat([old[old.index < start], new])
-            df = df[~df.index.duplicated(keep="last")].sort_index()
-            cache[sym] = df[df.index >= today - timedelta(days=HOURLY_DAYS + 10)]
-        time.sleep(0.36)                          # stays under 3 per second and 180 per minute
-        if n % 200 == 199:
-            log(f"  ... {n + 1} stocks done ({time.time() - t0:.0f}s)")
+        new = fetch_hourly(obj, tok, start, today, lambda m, s=sym: fails.append(f"{s}: {m}"), limiter)
+        with lock:                                # only one thread changes the cache at a time
+            if new is not None:
+                df = new if old is None else pd.concat([old[old.index < start], new])
+                df = df[~df.index.duplicated(keep="last")].sort_index()
+                cache[sym] = df[df.index >= today - timedelta(days=HOURLY_DAYS + 10)]
+            done[0] += 1
+            if done[0] % 200 == 0:
+                log(f"  ... {done[0]} stocks done ({time.time() - t0:.0f}s)")
+
+    with ThreadPoolExecutor(max_workers=HOURLY_WORKERS) as pool:
+        list(pool.map(one, sorted(tokens.items())))
+    log(f"  hourly download finished in {time.time() - t0:.0f}s")
     if fails:
         log(f"  {len(fails)} stocks failed, e.g. {fails[:3]}")
     IT_DIR.mkdir(parents=True, exist_ok=True)
