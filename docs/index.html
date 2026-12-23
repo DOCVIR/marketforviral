@@ -79,6 +79,8 @@
   .empty{padding:22px 16px;color:var(--muted)}
   .tvl{font-size:10.5px;font-weight:700;color:#93c5fd;text-decoration:none;border:1px solid #334155;border-radius:4px;padding:0 4px;margin-left:6px}
   .tvl:hover{background:#1e293b}
+  /* small "FNO" tag beside stocks that trade in NSE futures & options */
+  .fno{display:inline-block;font-size:9px;line-height:1.3;font-weight:700;letter-spacing:.4px;color:#fcd34d;border:1px solid #92703a;border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
   .btn{background:#1e293b;border:1px solid #334155;color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
   .btn:hover{border-color:var(--c,#93c5fd);color:#fff}
   .card .btn{padding:3px 10px;font-size:11.5px;margin:0 16px 10px}
@@ -163,10 +165,13 @@ const crossBadge = d=> d===0 ? `<span class="badge b-today">TODAY</span>`
                              : `<span class="badge b-old">${d}D AGO</span>`;
 
 let DATA=null, sortState={};
+/* F&O stock list (made by scanner.py from NSE's lot-size file) -> small FNO tag */
+let FNO=new Set();
+const fnoTag=sym=>FNO.has(sym)?'<span class="fno" title="Trades in NSE futures & options">FNO</span>':"";
 
 /* --- Columns for stock tables: [label, field, renderer, alignLeft] --- */
 const COLS = [
-  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}" title="Show chart">${esc(r.symbol)}</a><a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener" title="Open in TradingView">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
+  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}" title="Show chart">${esc(r.symbol)}</a>${fnoTag(r.symbol)}<a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener" title="Open in TradingView">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
   ["Sector","sector",r=>esc(r.sector),true],
   ["Cross","cross_days",r=>crossBadge(r.cross_days)],
   ["RS","rs",r=>`<span class="rs ${rsCls(r.rs)}">${r.rs??"–"}</span>`],
@@ -326,6 +331,10 @@ function load(){
     })
     .catch(()=>{ if(!DATA) document.getElementById("grid").innerHTML='<div class="empty">Data not available yet.</div>';});
 }
+async function loadFno(){   // if this file is missing, the page still works, just without tags
+  try{ FNO=new Set((await (await fetch("fno.json?t="+Date.now())).json()).symbols); if(DATA) render(); }catch(err){}
+}
+loadFno();
 load();
 setInterval(load, 3*60*1000);   // check for a fresh update every 3 minutes
 </script>

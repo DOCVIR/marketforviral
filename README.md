@@ -19,6 +19,7 @@ If NSE hasn't uploaded the bhavcopy yet, it retries every 30 minutes until 10 PM
 **Base filter (widgets ① to ④):** any NSE stock, up more than 30% in 6 months, ADR(10) above 2%, today's price × volume above ₹10 crore (same as the TradingView screener).
 
 - **Green "TODAY"** = crossed today. Grey "1D/2D AGO" = crossed in the last 2 days and still above.
+- **FNO** tag = the stock trades in NSE futures & options (list refreshed daily from NSE's lot-size file).
 - **RS (1–99)** = 40% 6-month + 30% 3-month + 30% 1-month return, ranked inside the scanned stocks.
 - **Row colour:** green = above weekly SMA 10 and 20, blue = above weekly SMA 10 only, pink = above weekly SMA 20 only.
 - Click any column header to sort. Click a stock to open its TradingView chart.

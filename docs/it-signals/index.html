@@ -49,6 +49,8 @@
   .up{color:#4ade80}.dn{color:#f87171}
   .empty{padding:22px 16px;color:var(--muted)}
   .tvl{font-size:10.5px;font-weight:700;color:#93c5fd;text-decoration:none;border:1px solid #334155;border-radius:4px;padding:0 4px;margin-left:6px}
+  /* small "FNO" tag beside stocks that trade in NSE futures & options */
+  .fno{display:inline-block;font-size:9px;line-height:1.3;font-weight:700;letter-spacing:.4px;color:#fcd34d;border:1px solid #92703a;border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
   .btn{background:#1e293b;border:1px solid #334155;color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
   .card .btn{padding:3px 10px;font-size:11.5px;margin:0 16px 10px}
   #modal{position:fixed;inset:0;background:rgba(2,6,23,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
@@ -99,6 +101,9 @@ const TFS = [
   {key:"weekly", label:"Weekly", dir:"W", tv:"W",   htf:"Monthly"},
 ];
 let DATA=null, TF=localStorage.getItem("itTF")||"daily", sortState={};
+/* F&O stock list (made by scanner.py from NSE's lot-size file) -> small FNO tag */
+let FNO=new Set();
+const fnoTag=sym=>FNO.has(sym)?'<span class="fno" title="Trades in NSE futures & options">FNO</span>':"";
 
 const fmt=(v,d=2)=>v==null?"–":Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>v==null?"–":`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${fmt(v)}%</span>`;
@@ -110,7 +115,7 @@ const tv=sym=>`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv
 const ago=n=>n===0?`<span class="badge b-new">LATEST</span>`:`<span class="badge b-old">${n} BAR${n>1?"S":""} AGO</span>`;
 
 const COLS=[
-  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}">${esc(r.symbol)}</a><a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
+  ["Stock","symbol",r=>`<a class="sym" href="#" data-chart="${esc(r.symbol)}">${esc(r.symbol)}</a>${fnoTag(r.symbol)}<a class="tvl" href="${tv(r.symbol)}" target="_blank" rel="noopener">TV↗</a><span class="nm">${esc(r.name)}</span>`,true],
   ["Sector","sector",r=>esc(r.sector),true],
   ["Signal","bars_ago",r=>`${ago(r.bars_ago)} <span class="nm" style="display:inline">${esc(r.when)}</span>`],
   ["Close ₹","close",r=>fmt(r.close)],
@@ -214,6 +219,10 @@ function load(){
     if(DATA&&DATA.generated_at===d.generated_at) return; DATA=d; render();
   }).catch(()=>{if(!DATA)document.getElementById("grid").innerHTML='<div class="empty">No IT Signals data yet. It appears after the first scan.</div>';});
 }
+async function loadFno(){   // if this file is missing, the page still works, just without tags
+  try{ FNO=new Set((await (await fetch("../fno.json?t="+Date.now())).json()).symbols); if(DATA) render(); }catch(err){}
+}
+loadFno();
 load(); setInterval(load,3*60*1000);
 </script>
 </body>
