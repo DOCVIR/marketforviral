@@ -122,7 +122,7 @@ jobs:
       - name: Save new data to the website
         run: >
           bash scripts/save_site.sh "Daily scan update"
-          docs/data.json docs/charts docs/it-signals/data.json docs/it-signals/charts
+          docs/data.json docs/fno.json docs/charts docs/it-signals/data.json docs/it-signals/charts
           scanner/nifty500_cache.csv scanner/equity_list_cache.csv scanner/ipo_watch.json
           scanner/universe.csv scanner/sector_cache.json
 

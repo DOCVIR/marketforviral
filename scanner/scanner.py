@@ -121,6 +121,7 @@ LOOKBACK_CALENDAR_DAYS = 7
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "docs" / "data.json"
 CHART_DIR = ROOT / "docs" / "charts"
+FNO_FILE = ROOT / "docs" / "fno.json"        # F&O stock list, for the small FNO tag
 STORE_DIR = ROOT / "data" / "nse"           # saved in GitHub's build cache
 NIFTY500_CACHE = ROOT / "scanner" / "nifty500_cache.csv"
 EQUITY_LIST_CACHE = ROOT / "scanner" / "equity_list_cache.csv"
@@ -244,6 +245,25 @@ def fetch_equity_list(session):
     df = df[df["series"].astype(str).str.strip().isin(["EQ", "BE"])]
     df["symbol"] = df["symbol"].astype(str).str.strip()
     return df[["symbol", "name", "listed"]].reset_index(drop=True)
+
+
+def update_fno_list(session):
+    """Save the stocks that trade in NSE futures & options (from NSE's official
+    lot-size file) for the FNO tag. If NSE fails, the last saved list is kept."""
+    url = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
+    try:
+        r = session.get(url, timeout=30)
+        r.raise_for_status()
+        rows = [[c.strip() for c in line.split(",")] for line in r.text.splitlines()]
+        # Indices come first; stocks start after the "Derivatives on Individual Securities" row
+        start = next(i for i, c in enumerate(rows) if c[0].startswith("Derivatives on Individual"))
+        symbols = sorted({c[1] for c in rows[start + 1:] if len(c) > 1 and c[1]})
+        if len(symbols) < 100:
+            raise ValueError(f"only {len(symbols)} stocks in the file")
+        FNO_FILE.write_text(json.dumps({"symbols": symbols}, indent=0))
+        log(f"  F&O list: {len(symbols)} stocks")
+    except Exception as e:
+        log(f"F&O list download failed ({e}); keeping the saved list")
 
 
 def fetch_ipo_list(equity_list, today):
@@ -797,6 +817,7 @@ def main_eod(force):
             with open(os.environ["GITHUB_ENV"], "a") as fh:
                 fh.write("STORE_CHANGED=1\n")
 
+    update_fno_list(session)
     nifty500 = fetch_nifty500(session)
     equity_list = fetch_equity_list(session)
     universe = build_universe(nifty500, equity_list, bhav)
