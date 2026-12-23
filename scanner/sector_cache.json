@@ -41,6 +41,7 @@
 "DJML": "Specialty Business Services",
 "DYNAMATECH": "Auto Parts",
 "EBIX": "Software - Application",
+"EIMCOELECO": "Farm & Heavy Construction Machinery",
 "ELDEHSG": "Real Estate Services",
 "EMUDHRA": "Software - Application",
 "ENCUBE": "Drug Manufacturers - Specialty & Generic",
@@ -55,6 +56,7 @@
 "GHCLTEXTIL": "Textile Manufacturing",
 "GLASSWALL": "Engineering & Construction",
 "GMMPFAUDLR": "Specialty Industrial Machinery",
+"GNRL": "Oil & Gas E&P",
 "GOKEX": "Apparel Manufacturing",
 "GRANDOAK": "Mortgage Finance",
 "GREAVESCOT": "Specialty Industrial Machinery",
@@ -107,6 +109,7 @@
 "MENONBE": "Auto Parts",
 "MHLXMIRU": "Textile Manufacturing",
 "MIIL": "Real Estate - Development",
+"MILEGEARS": "Auto Parts",
 "MILKYMIST": "Packaged Foods",
 "MINALIND": "Luxury Goods",
 "MODIS": "Real Estate - Development",
@@ -190,5 +193,6 @@
 "WHEELS": "Auto Parts",
 "WSTCSTPAPR": "Paper & Paper Products",
 "YATHARTH": "Medical Care Facilities",
-"ZETWERK": "Metal Fabrication"
+"ZETWERK": "Metal Fabrication",
+"ZIMLAB": "Drug Manufacturers - Specialty & Generic"
 }

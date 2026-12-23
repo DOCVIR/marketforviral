@@ -104,6 +104,13 @@
 "listed": "2024-07-15",
 "window_end": "2025-01-13"
 },
+"AGOL": {
+"ref": 5.23,
+"ref_type": "Listing-week high",
+"name": "Ashapuri Gold Ornament Limited",
+"listed": "2026-10-12",
+"window_end": "2026-10-16"
+},
 "AIIL": {
 "ref": 380.0,
 "ref_type": "First 6-month high",
@@ -250,6 +257,13 @@
 "name": "Atlanta Electricals Limited",
 "listed": "2025-09-29",
 "window_end": "2026-03-30"
+},
+"AUGMONT": {
+"ref": 1019.8,
+"ref_type": "Listing-week high",
+"name": "Augmont Enterprises Limited",
+"listed": "2026-08-31",
+"window_end": "2026-09-04"
 },
 "AUSTENG": {
 "ref": 133.9,
@@ -468,13 +482,6 @@
 "listed": "2022-04-08",
 "window_end": "2022-10-07"
 },
-"CLEANMAX": {
-"ref": 1536.0,
-"ref_type": "First 6-month high",
-"name": "Clean Max Enviro Energy Solutions Limited",
-"listed": "2026-03-02",
-"window_end": "2026-08-31"
-},
 "CMLL": {
 "ref": 624.4,
 "ref_type": "Listing-week high",
@@ -509,6 +516,13 @@
 "name": "Aditya Infotech Limited",
 "listed": "2025-08-05",
 "window_end": "2026-02-03"
+},
+"CRAVATEX": {
+"ref": 372.5,
+"ref_type": "Listing-week high",
+"name": "Cravatex Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "CROWN": {
 "ref": 49.4,
@@ -1308,13 +1322,6 @@
 "listed": "2022-05-17",
 "window_end": "2022-11-15"
 },
-"LLOYDSENT": {
-"ref": 63.0,
-"ref_type": "First 6-month high",
-"name": "Lloyds Enterprises Limited",
-"listed": "2024-10-17",
-"window_end": "2025-04-17"
-},
 "LLOYDSME": {
 "ref": 686.7,
 "ref_type": "First 6-month high",
@@ -1322,12 +1329,26 @@
 "listed": "2023-07-17",
 "window_end": "2024-01-15"
 },
+"LOTUSCHO": {
+"ref": 635.0,
+"ref_type": "Listing-week high",
+"name": "Lotus Chocolate Company Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "LOTUSDEV": {
 "ref": 218.49,
 "ref_type": "First 6-month high",
 "name": "Sri Lotus Developers and Realty Limited",
 "listed": "2025-08-06",
 "window_end": "2026-02-04"
+},
+"MAFATIND": {
+"ref": 130.49,
+"ref_type": "Listing-week high",
+"name": "Mafatlal Industries Limited",
+"listed": "2026-11-30",
+"window_end": "2026-12-04"
 },
 "MAHACOAL": {
 "ref": 140.93,
@@ -1392,13 +1413,6 @@
 "listed": "2025-10-14",
 "window_end": "2026-04-13"
 },
-"MARSONS": {
-"ref": 175.4,
-"ref_type": "First 6-month high",
-"name": "Marsons Limited",
-"listed": "2026-03-13",
-"window_end": "2026-09-11"
-},
 "MAXESTATES": {
 "ref": 339.9,
 "ref_type": "First 6-month high",
@@ -1427,19 +1441,19 @@
 "listed": "2022-02-16",
 "window_end": "2022-08-17"
 },
+"MEHTAHITEC": {
+"ref": 275.0,
+"ref_type": "Listing-week high",
+"name": "Mehta Hitech Industries Limited",
+"listed": "2026-12-15",
+"window_end": "2026-12-21"
+},
 "MENNPIS": {
 "ref": 85.8,
 "ref_type": "First 6-month high",
 "name": "Menon Pistons Limited",
 "listed": "2026-04-20",
 "window_end": "2026-10-19"
-},
-"METROBRAND": {
-"ref": 673.0,
-"ref_type": "First 6-month high",
-"name": "Metro Brands Limited",
-"listed": "2021-12-22",
-"window_end": "2022-06-22"
 },
 "MHLXMIRU": {
 "ref": 170.6,
@@ -1454,6 +1468,13 @@
 "name": "Meghna Infracon Infrastructure Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
+},
+"MILEGEARS": {
+"ref": 238.77,
+"ref_type": "Listing-week high",
+"name": "Milestone Gears Limited",
+"listed": "2026-12-15",
+"window_end": "2026-12-21"
 },
 "MILKYMIST": {
 "ref": 211.8,
@@ -1489,6 +1510,13 @@
 "name": "Modis Navnirman Limited",
 "listed": "2025-11-14",
 "window_end": "2026-05-15"
+},
+"MOHITE": {
+"ref": 2.8,
+"ref_type": "Listing-week high",
+"name": "Mohite Industries Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "MOLBIO": {
 "ref": 1177.0,
@@ -1917,6 +1945,13 @@
 "listed": "2023-09-20",
 "window_end": "2024-03-20"
 },
+"RTSPOWR": {
+"ref": 114.0,
+"ref_type": "Listing-week high",
+"name": "RTS Power Corporation Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "RUBICON": {
 "ref": 904.2,
 "ref_type": "First 6-month high",
@@ -1972,6 +2007,13 @@
 "name": "Sanathan Textiles Limited",
 "listed": "2024-12-27",
 "window_end": "2025-06-27"
+},
+"SAPPL": {
+"ref": 379.95,
+"ref_type": "First 6-month high",
+"name": "Shree Ajit Pulp & Paper Limited",
+"listed": "2026-04-20",
+"window_end": "2026-10-19"
 },
 "SCPL": {
 "ref": 717.05,
@@ -2049,13 +2091,6 @@
 "name": "Shaily Engineering Plastics Limited",
 "listed": "2022-04-04",
 "window_end": "2022-10-03"
-},
-"SHERVANI": {
-"ref": 367.4,
-"ref_type": "Listing-week high",
-"name": "Shervani Industrial Syndicate Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "SHINDL": {
 "ref": 179.99,
@@ -2239,13 +2274,6 @@
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
 },
-"SUNSHINE": {
-"ref": 467.95,
-"ref_type": "Listing-week high",
-"name": "Sunshine Pictures Limited",
-"listed": "2026-08-25",
-"window_end": "2026-08-31"
-},
 "SUPRIYA": {
 "ref": 601.9,
 "ref_type": "First 6-month high",
@@ -2316,6 +2344,13 @@
 "listed": "2022-08-26",
 "window_end": "2023-02-24"
 },
+"TANFACIND": {
+"ref": 4094.0,
+"ref_type": "Listing-week high",
+"name": "Tanfac Industries Limited",
+"listed": "2026-12-15",
+"window_end": "2026-12-21"
+},
 "TATACAP": {
 "ref": 367.3,
 "ref_type": "First 6-month high",
@@ -2336,6 +2371,13 @@
 "name": "Tempsens Instruments (India) Limited",
 "listed": "2026-08-28",
 "window_end": "2026-09-03"
+},
+"TERAI": {
+"ref": 137.5,
+"ref_type": "Listing-week high",
+"name": "Terai Tea Company Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "TGVSL": {
 "ref": 111.5,
