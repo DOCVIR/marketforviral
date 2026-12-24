@@ -307,13 +307,6 @@
 "listed": "2026-11-06",
 "window_end": "2026-11-13"
 },
-"BCSSL": {
-"ref": 95.55,
-"ref_type": "Listing-week high",
-"name": "Bombay Coated and Special Steels Limited",
-"listed": "2026-11-05",
-"window_end": "2026-11-12"
-},
 "BELRISE": {
 "ref": 168.5,
 "ref_type": "First 6-month high",
@@ -404,6 +397,13 @@
 "name": "Bluspring Enterprises Limited",
 "listed": "2025-06-11",
 "window_end": "2025-12-10"
+},
+"BONDADA": {
+"ref": 288.0,
+"ref_type": "Listing-week high",
+"name": "Bondada Engineering Limited",
+"listed": "2026-10-29",
+"window_end": "2026-11-04"
 },
 "BONFIG": {
 "ref": 659.0,
@@ -741,12 +741,12 @@
 "listed": "2022-11-18",
 "window_end": "2023-05-19"
 },
-"FOODLINK": {
-"ref": 202.0,
-"ref_type": "Listing-week high",
-"name": "Foodlink F&B Holdings (India) Limited",
-"listed": "2026-12-03",
-"window_end": "2026-12-09"
+"FEDFINA": {
+"ref": 153.6,
+"ref_type": "First 6-month high",
+"name": "Fedbank Financial Services Limited",
+"listed": "2023-11-30",
+"window_end": "2024-05-30"
 },
 "FORCEMOT": {
 "ref": 10277.85,
@@ -761,6 +761,13 @@
 "name": "Fredun Pharmaceuticals Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
+},
+"FUSIONCX": {
+"ref": 312.95,
+"ref_type": "Listing-week high",
+"name": "Fusion CX Limited",
+"listed": "2026-10-22",
+"window_end": "2026-10-28"
 },
 "GALAPREC": {
 "ref": 1480.0,
@@ -789,13 +796,6 @@
 "name": "GHCL Textiles Limited",
 "listed": "2023-06-12",
 "window_end": "2023-12-11"
-},
-"GKSL": {
-"ref": 148.34,
-"ref_type": "First 6-month high",
-"name": "Gujarat Kidney And Super Speciality Limited",
-"listed": "2025-12-30",
-"window_end": "2026-06-30"
 },
 "GMRP&UI": {
 "ref": 48.0,
@@ -951,6 +951,13 @@
 "listed": "2024-10-22",
 "window_end": "2025-04-22"
 },
+"INCRDFIN": {
+"ref": 159.0,
+"ref_type": "Listing-week high",
+"name": "InCred Holdings Limited",
+"listed": "2026-12-16",
+"window_end": "2026-12-22"
+},
 "INDGN": {
 "ref": 736.3,
 "ref_type": "First 6-month high",
@@ -971,13 +978,6 @@
 "name": "INDO-MIM Limited",
 "listed": "2026-07-30",
 "window_end": "2026-08-05"
-},
-"INDPRUD": {
-"ref": 7052.5,
-"ref_type": "First 6-month high",
-"name": "Industrial & Prudential Investment Company Limited",
-"listed": "2026-04-20",
-"window_end": "2026-10-19"
 },
 "INDTONER": {
 "ref": 48.79,
@@ -1322,19 +1322,19 @@
 "listed": "2022-05-17",
 "window_end": "2022-11-15"
 },
+"LLOYDSENT": {
+"ref": 63.0,
+"ref_type": "First 6-month high",
+"name": "Lloyds Enterprises Limited",
+"listed": "2024-10-17",
+"window_end": "2025-04-17"
+},
 "LLOYDSME": {
 "ref": 686.7,
 "ref_type": "First 6-month high",
 "name": "Lloyds Metals And Energy Limited",
 "listed": "2023-07-17",
 "window_end": "2024-01-15"
-},
-"LOTUSCHO": {
-"ref": 635.0,
-"ref_type": "Listing-week high",
-"name": "Lotus Chocolate Company Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "LOTUSDEV": {
 "ref": 218.49,
@@ -1525,13 +1525,6 @@
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
 },
-"MOMSBELIEF": {
-"ref": 239.0,
-"ref_type": "Listing-week high",
-"name": "Rays of Belief Limited",
-"listed": "2026-09-08",
-"window_end": "2026-09-15"
-},
 "MONARCH": {
 "ref": 182.725,
 "ref_type": "First 6-month high",
@@ -1545,13 +1538,6 @@
 "name": "Monomark Engineering (India) Limited",
 "listed": "2026-12-09",
 "window_end": "2026-12-15"
-},
-"MSL": {
-"ref": 152.0,
-"ref_type": "Listing-week high",
-"name": "Mangalam Seeds Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "MSUMI": {
 "ref": 44.785714285714285,
@@ -1615,13 +1601,6 @@
 "name": "NGL Fine-Chem Limited",
 "listed": "2022-07-08",
 "window_end": "2023-01-06"
-},
-"NICCOPAR": {
-"ref": 84.9,
-"ref_type": "Listing-week high",
-"name": "Nicco Parks & Resorts Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-24"
 },
 "NINSYS": {
 "ref": 424.45,
@@ -2309,6 +2288,13 @@
 "listed": "2025-01-20",
 "window_end": "2025-07-21"
 },
+"SWARA": {
+"ref": 116.0,
+"ref_type": "Listing-week high",
+"name": "Swara Baby Products Limited",
+"listed": "2026-12-09",
+"window_end": "2026-12-15"
+},
 "SWARAJ": {
 "ref": 386.75,
 "ref_type": "Listing-week high",
@@ -2344,13 +2330,6 @@
 "listed": "2022-08-26",
 "window_end": "2023-02-24"
 },
-"TANFACIND": {
-"ref": 4094.0,
-"ref_type": "Listing-week high",
-"name": "Tanfac Industries Limited",
-"listed": "2026-12-15",
-"window_end": "2026-12-21"
-},
 "TATACAP": {
 "ref": 367.3,
 "ref_type": "First 6-month high",
@@ -2371,13 +2350,6 @@
 "name": "Tempsens Instruments (India) Limited",
 "listed": "2026-08-28",
 "window_end": "2026-09-03"
-},
-"TERAI": {
-"ref": 137.5,
-"ref_type": "Listing-week high",
-"name": "Terai Tea Company Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "TGVSL": {
 "ref": 111.5,
@@ -2434,13 +2406,6 @@
 "name": "Transpek Industry Limited",
 "listed": "2026-04-20",
 "window_end": "2026-10-19"
-},
-"TRAVELPLUS": {
-"ref": 174.89,
-"ref_type": "Listing-week high",
-"name": "Travelstack Tech Limited",
-"listed": "2026-12-11",
-"window_end": "2026-12-17"
 },
 "TRITONV": {
 "ref": 1219.3,
@@ -2546,6 +2511,13 @@
 "name": "Venus Pipes & Tubes Limited",
 "listed": "2022-05-24",
 "window_end": "2022-11-22"
+},
+"VERITASFIN": {
+"ref": 348.0,
+"ref_type": "Listing-week high",
+"name": "Veritas Finance Limited",
+"listed": "2026-12-16",
+"window_end": "2026-12-22"
 },
 "VHLTD": {
 "ref": 143.3,
