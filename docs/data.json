@@ -4,7 +4,7 @@
  "live_source": "Angel One (real-time)",
  "data_date": "2026-12-25",
  "data_date_label": "Fri, 25 Dec 2026",
- "generated_at": "25 Dec 2026, 09:48 AM IST",
+ "generated_at": "25 Dec 2026, 10:03 AM IST",
  "stats": {
   "universe": 759,
   "passed_base_filter": 136,
@@ -1327,7 +1327,7 @@
    "w1": 0.01,
    "m1": 2.17,
    "m6": 4.64,
-   "rsi": 62.8,
+   "rsi": 62.9,
    "rsi_sma": 68.6,
    "ema20": true,
    "ema50": true,
