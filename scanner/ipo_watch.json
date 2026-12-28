@@ -160,13 +160,6 @@
 "listed": "2025-09-09",
 "window_end": "2026-03-10"
 },
-"AMARJOTHI": {
-"ref": 166.0,
-"ref_type": "Listing-week high",
-"name": "Amarjothi Spinning Mills Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
-},
 "ANSALBU": {
 "ref": 76.0,
 "ref_type": "Listing-week high",
@@ -257,13 +250,6 @@
 "name": "Atlanta Electricals Limited",
 "listed": "2025-09-29",
 "window_end": "2026-03-30"
-},
-"AUGMONT": {
-"ref": 1019.8,
-"ref_type": "Listing-week high",
-"name": "Augmont Enterprises Limited",
-"listed": "2026-08-31",
-"window_end": "2026-09-04"
 },
 "AUSTENG": {
 "ref": 133.9,
@@ -362,13 +348,6 @@
 "name": "BLACKBUCK LIMITED",
 "listed": "2024-11-22",
 "window_end": "2025-05-23"
-},
-"BLSE": {
-"ref": 211.85,
-"ref_type": "First 6-month high",
-"name": "BLS E-Services Limited",
-"listed": "2024-02-06",
-"window_end": "2024-08-06"
 },
 "BLSPOLY": {
 "ref": 288.0,
@@ -537,13 +516,6 @@
 "name": "Cyient DLM Limited",
 "listed": "2023-07-10",
 "window_end": "2024-01-08"
-},
-"DATAPATTNS": {
-"ref": 934.8,
-"ref_type": "First 6-month high",
-"name": "Data Patterns (India) Limited",
-"listed": "2021-12-24",
-"window_end": "2022-06-24"
 },
 "DCI": {
 "ref": 175.25,
@@ -741,12 +713,12 @@
 "listed": "2022-11-18",
 "window_end": "2023-05-19"
 },
-"FEDFINA": {
-"ref": 153.6,
-"ref_type": "First 6-month high",
-"name": "Fedbank Financial Services Limited",
-"listed": "2023-11-30",
-"window_end": "2024-05-30"
+"FIBE": {
+"ref": 206.99,
+"ref_type": "Listing-week high",
+"name": "Social Worth Technologies Limited",
+"listed": "2026-12-17",
+"window_end": "2026-12-23"
 },
 "FORCEMOT": {
 "ref": 10277.85,
@@ -979,19 +951,19 @@
 "listed": "2026-07-30",
 "window_end": "2026-08-05"
 },
+"INDPRUD": {
+"ref": 7052.5,
+"ref_type": "First 6-month high",
+"name": "Industrial & Prudential Investment Company Limited",
+"listed": "2026-04-20",
+"window_end": "2026-10-19"
+},
 "INDTONER": {
 "ref": 48.79,
 "ref_type": "Listing-week high",
 "name": "Indian Toners & Developers Limited",
 "listed": "2026-10-30",
 "window_end": "2026-11-05"
-},
-"INFINIUM": {
-"ref": 331.0,
-"ref_type": "Listing-week high",
-"name": "Infinium Pharmachem Limited",
-"listed": "2026-12-02",
-"window_end": "2026-12-08"
 },
 "INNOVACAP": {
 "ref": 588.0,
@@ -1245,13 +1217,6 @@
 "listed": "2025-12-23",
 "window_end": "2026-06-23"
 },
-"KUSUMGAR": {
-"ref": 629.2,
-"ref_type": "Listing-week high",
-"name": "Kusumgar Limited",
-"listed": "2026-07-15",
-"window_end": "2026-07-21"
-},
 "KWIL": {
 "ref": 39.45,
 "ref_type": "First 6-month high",
@@ -1265,6 +1230,13 @@
 "name": "Lakshmi Mills Company Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-24"
+},
+"LALBABA": {
+"ref": 559.0,
+"ref_type": "Listing-week high",
+"name": "Lalbaba Engineering Limited",
+"listed": "2026-12-17",
+"window_end": "2026-12-23"
 },
 "LALITHAA": {
 "ref": 274.4,
@@ -1321,13 +1293,6 @@
 "name": "Life Insurance Corporation Of India",
 "listed": "2022-05-17",
 "window_end": "2022-11-15"
-},
-"LLOYDSENT": {
-"ref": 63.0,
-"ref_type": "First 6-month high",
-"name": "Lloyds Enterprises Limited",
-"listed": "2024-10-17",
-"window_end": "2025-04-17"
 },
 "LLOYDSME": {
 "ref": 686.7,
@@ -1510,13 +1475,6 @@
 "name": "Modis Navnirman Limited",
 "listed": "2025-11-14",
 "window_end": "2026-05-15"
-},
-"MOHITE": {
-"ref": 2.8,
-"ref_type": "Listing-week high",
-"name": "Mohite Industries Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
 },
 "MOLBIO": {
 "ref": 1177.0,
@@ -1735,13 +1693,6 @@
 "listed": "2023-05-17",
 "window_end": "2023-11-15"
 },
-"PIRAMALFIN": {
-"ref": 2073.2,
-"ref_type": "First 6-month high",
-"name": "Piramal Finance Limited",
-"listed": "2025-11-07",
-"window_end": "2026-05-08"
-},
 "PIXTRANS": {
 "ref": 1140.5,
 "ref_type": "First 6-month high",
@@ -1917,20 +1868,6 @@
 "listed": "2024-02-14",
 "window_end": "2024-08-14"
 },
-"RRKABEL": {
-"ref": 1820.0,
-"ref_type": "First 6-month high",
-"name": "R R Kabel Limited",
-"listed": "2023-09-20",
-"window_end": "2024-03-20"
-},
-"RTSPOWR": {
-"ref": 114.0,
-"ref_type": "Listing-week high",
-"name": "RTS Power Corporation Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
-},
 "RUBICON": {
 "ref": 904.2,
 "ref_type": "First 6-month high",
@@ -1951,13 +1888,6 @@
 "name": "SAB Industries Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
-},
-"SAHLIBHFI": {
-"ref": 91.95,
-"ref_type": "First 6-month high",
-"name": "Shalibhadra Finance Limited",
-"listed": "2026-04-10",
-"window_end": "2026-10-09"
 },
 "SAICAPI": {
 "ref": 154.95,
@@ -2070,20 +2000,6 @@
 "name": "Shaily Engineering Plastics Limited",
 "listed": "2022-04-04",
 "window_end": "2022-10-03"
-},
-"SHINDL": {
-"ref": 179.99,
-"ref_type": "First 6-month high",
-"name": "Sharat Industries Limited",
-"listed": "2026-04-20",
-"window_end": "2026-10-19"
-},
-"SHIVAUM": {
-"ref": 375.4,
-"ref_type": "First 6-month high",
-"name": "Shiv Aum Steels Limited",
-"listed": "2025-11-14",
-"window_end": "2026-05-15"
 },
 "SHRADDHA": {
 "ref": 165.0,
@@ -2470,13 +2386,6 @@
 "listed": "2025-11-20",
 "window_end": "2026-05-21"
 },
-"VARMORA": {
-"ref": 163.77,
-"ref_type": "Listing-week high",
-"name": "Varmora Granito Limited",
-"listed": "2026-09-29",
-"window_end": "2026-10-06"
-},
 "VASUPRADA": {
 "ref": 99.0,
 "ref_type": "Listing-week high",
@@ -2512,12 +2421,12 @@
 "listed": "2022-05-24",
 "window_end": "2022-11-22"
 },
-"VERITASFIN": {
-"ref": 348.0,
+"VGCL": {
+"ref": 61.5,
 "ref_type": "Listing-week high",
-"name": "Veritas Finance Limited",
-"listed": "2026-12-16",
-"window_end": "2026-12-22"
+"name": "Vibrant Global Capital Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
 },
 "VHLTD": {
 "ref": 143.3,
