@@ -97,12 +97,12 @@
 "listed": "2025-02-04",
 "window_end": "2025-08-05"
 },
-"AGIIL": {
-"ref": 189.005,
-"ref_type": "First 6-month high",
-"name": "Agi Infra Limited",
-"listed": "2024-07-15",
-"window_end": "2025-01-13"
+"AGOL": {
+"ref": 5.23,
+"ref_type": "Listing-week high",
+"name": "Ashapuri Gold Ornament Limited",
+"listed": "2026-10-12",
+"window_end": "2026-10-16"
 },
 "AIIL": {
 "ref": 380.0,
@@ -159,13 +159,6 @@
 "name": "Anthem Biosciences Limited",
 "listed": "2025-07-21",
 "window_end": "2026-01-19"
-},
-"AONESTEELS": {
-"ref": 470.0,
-"ref_type": "Listing-week high",
-"name": "A-One Steels India Limited",
-"listed": "2026-10-01",
-"window_end": "2026-10-08"
 },
 "APOORVA": {
 "ref": 28.05,
@@ -446,6 +439,20 @@
 "name": "Choice International Limited",
 "listed": "2022-04-08",
 "window_end": "2022-10-07"
+},
+"CLEANMAX": {
+"ref": 1536.0,
+"ref_type": "First 6-month high",
+"name": "Clean Max Enviro Energy Solutions Limited",
+"listed": "2026-03-02",
+"window_end": "2026-08-31"
+},
+"CMLL": {
+"ref": 624.4,
+"ref_type": "Listing-week high",
+"name": "Caliber Mining and Logistics Limited",
+"listed": "2026-07-24",
+"window_end": "2026-07-30"
 },
 "COMSYN": {
 "ref": 111.8,
@@ -1196,6 +1203,13 @@
 "listed": "2026-10-14",
 "window_end": "2026-10-21"
 },
+"LCL": {
+"ref": 547.7,
+"ref_type": "Listing-week high",
+"name": "Lohia Corp Limited",
+"listed": "2026-07-30",
+"window_end": "2026-08-05"
+},
 "LENSKART": {
 "ref": 557.65,
 "ref_type": "First 6-month high",
@@ -1217,12 +1231,33 @@
 "listed": "2023-11-10",
 "window_end": "2024-05-10"
 },
+"LICI": {
+"ref": 459.475,
+"ref_type": "First 6-month high",
+"name": "Life Insurance Corporation Of India",
+"listed": "2022-05-17",
+"window_end": "2022-11-15"
+},
 "LLOYDSME": {
 "ref": 686.7,
 "ref_type": "First 6-month high",
 "name": "Lloyds Metals And Energy Limited",
 "listed": "2023-07-17",
 "window_end": "2024-01-15"
+},
+"LOTUSCHO": {
+"ref": 635.0,
+"ref_type": "Listing-week high",
+"name": "Lotus Chocolate Company Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
+"LOTUSDEV": {
+"ref": 218.49,
+"ref_type": "First 6-month high",
+"name": "Sri Lotus Developers and Realty Limited",
+"listed": "2025-08-06",
+"window_end": "2026-02-04"
 },
 "MAHACOAL": {
 "ref": 140.93,
@@ -1315,6 +1350,20 @@
 "listed": "2022-02-16",
 "window_end": "2022-08-17"
 },
+"MEHTAHITEC": {
+"ref": 275.0,
+"ref_type": "Listing-week high",
+"name": "Mehta Hitech Industries Limited",
+"listed": "2026-12-15",
+"window_end": "2026-12-21"
+},
+"MENNPIS": {
+"ref": 85.8,
+"ref_type": "First 6-month high",
+"name": "Menon Pistons Limited",
+"listed": "2026-04-20",
+"window_end": "2026-10-19"
+},
 "MHLXMIRU": {
 "ref": 170.6,
 "ref_type": "First 6-month high",
@@ -1392,12 +1441,12 @@
 "listed": "2026-12-09",
 "window_end": "2026-12-15"
 },
-"MUKESHB": {
-"ref": 147.15,
-"ref_type": "Listing-week high",
-"name": "Mukesh Babu Financial Services Limited",
-"listed": "2026-08-17",
-"window_end": "2026-08-21"
+"MSUMI": {
+"ref": 44.785714285714285,
+"ref_type": "First 6-month high",
+"name": "Motherson Sumi Wiring India Limited",
+"listed": "2022-03-28",
+"window_end": "2022-09-26"
 },
 "MVELECTRO": {
 "ref": 686.5,
@@ -1447,6 +1496,13 @@
 "name": "NGL Fine-Chem Limited",
 "listed": "2022-07-08",
 "window_end": "2023-01-06"
+},
+"NICCOPAR": {
+"ref": 84.9,
+"ref_type": "Listing-week high",
+"name": "Nicco Parks & Resorts Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-24"
 },
 "NINSYS": {
 "ref": 424.45,
@@ -1567,6 +1623,13 @@
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
 },
+"PHOENXINTL": {
+"ref": 35.0,
+"ref_type": "Listing-week high",
+"name": "Phoenix International Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "PIGL": {
 "ref": 93.45,
 "ref_type": "First 6-month high",
@@ -1587,6 +1650,13 @@
 "name": "Pix Transmissions Limited",
 "listed": "2022-04-28",
 "window_end": "2022-10-27"
+},
+"PNGSREVA": {
+"ref": 644.0,
+"ref_type": "First 6-month high",
+"name": "PNGS Reva Diamond Jewellery Limited",
+"listed": "2026-03-04",
+"window_end": "2026-09-02"
 },
 "POCL": {
 "ref": 104.25999999999999,
@@ -1763,6 +1833,13 @@
 "listed": "2025-10-16",
 "window_end": "2026-04-16"
 },
+"RUNWALENTR": {
+"ref": 307.75,
+"ref_type": "Listing-week high",
+"name": "Runwal Enterprises Limited",
+"listed": "2026-10-05",
+"window_end": "2026-10-09"
+},
 "SAB": {
 "ref": 178.5,
 "ref_type": "Listing-week high",
@@ -1797,13 +1874,6 @@
 "name": "Sanathan Textiles Limited",
 "listed": "2024-12-27",
 "window_end": "2025-06-27"
-},
-"SAPPL": {
-"ref": 379.95,
-"ref_type": "First 6-month high",
-"name": "Shree Ajit Pulp & Paper Limited",
-"listed": "2026-04-20",
-"window_end": "2026-10-19"
 },
 "SCPL": {
 "ref": 717.05,
@@ -1896,12 +1966,26 @@
 "listed": "2025-08-26",
 "window_end": "2026-02-24"
 },
+"SHRJAGP": {
+"ref": 801.25,
+"ref_type": "Listing-week high",
+"name": "Shri Jagdamba Polymers Limited",
+"listed": "2026-08-17",
+"window_end": "2026-08-21"
+},
 "SHUKRAMED": {
 "ref": 92.4,
 "ref_type": "Listing-week high",
 "name": "Shukra Medtech Limited",
 "listed": "2026-08-14",
 "window_end": "2026-11-27"
+},
+"SILLVERTON": {
+"ref": 74.7,
+"ref_type": "Listing-week high",
+"name": "Sillverton Industries Limited",
+"listed": "2026-12-23",
+"window_end": "2026-12-30"
 },
 "SILVERTUC": {
 "ref": 83.0,
@@ -2042,6 +2126,13 @@
 "name": "Super Tannery Limited",
 "listed": "2026-08-17",
 "window_end": "2026-08-21"
+},
+"SVATANTRA": {
+"ref": 114.0,
+"ref_type": "Listing-week high",
+"name": "Svatantra Microfin Limited",
+"listed": "2026-12-23",
+"window_end": "2026-12-30"
 },
 "SVGLOBAL": {
 "ref": 144.98,
@@ -2225,13 +2316,6 @@
 "listed": "2022-12-12",
 "window_end": "2023-06-12"
 },
-"UNITEDPOLY": {
-"ref": 7.965000000000001,
-"ref_type": "First 6-month high",
-"name": "United Polyfab Gujarat Limited",
-"listed": "2021-12-31",
-"window_end": "2022-07-01"
-},
 "UPHOT": {
 "ref": 1448.0,
 "ref_type": "Listing-week high",
@@ -2280,13 +2364,6 @@
 "name": "Venus Pipes & Tubes Limited",
 "listed": "2022-05-24",
 "window_end": "2022-11-22"
-},
-"VERITASFIN": {
-"ref": 348.0,
-"ref_type": "Listing-week high",
-"name": "Veritas Finance Limited",
-"listed": "2026-12-16",
-"window_end": "2026-12-22"
 },
 "VHLTD": {
 "ref": 143.3,
